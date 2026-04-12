@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['attendee', 'organizer'],
+    enum: ['attendee', 'organizer', 'admin'],
     default: 'attendee',
   },
   college: {
@@ -55,6 +55,19 @@ const userSchema = new mongoose.Schema({
     default: null,
   },
   resetPasswordExpire: {
+    type: Date,
+    default: null,
+  },
+  // OTP Verification fields
+  isEmailVerified: {
+    type: Boolean,
+    default: false,
+  },
+  emailOtpCode: {
+    type: String,
+    default: null,
+  },
+  emailOtpExpire: {
     type: Date,
     default: null,
   },

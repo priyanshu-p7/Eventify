@@ -67,6 +67,25 @@ const eventSchema = new mongoose.Schema({
     enum: ['upcoming', 'ongoing', 'completed', 'cancelled'],
     default: 'upcoming',
   },
+  shortlistingType: {
+    type: String,
+    enum: ['manual', 'fcfs'],
+    default: 'fcfs',
+  },
+  isApproved: {
+    type: Boolean,
+    default: false,
+  },
+  notices: [
+    {
+      message: { type: String, required: true },
+      date: { type: Date, default: Date.now },
+    }
+  ],
+  indoorStructuralImage: {
+    type: String,
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
