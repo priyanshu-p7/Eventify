@@ -14,7 +14,8 @@ API.interceptors.request.use((config) => {
 });
 
 // Auth API
-export const registerUser = (data) => API.post('/auth/register', data);
+export const sendRegisterOtp = (data) => API.post('/auth/send-register-otp', data);
+export const verifyRegisterOtp = (data) => API.post('/auth/verify-register-otp', data);
 export const loginUser = (data) => API.post('/auth/login', data);
 export const getMe = () => API.get('/auth/me');
 

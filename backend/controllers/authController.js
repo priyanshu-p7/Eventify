@@ -1,6 +1,8 @@
 const jwt = require('jsonwebtoken');
 const { validationResult, body } = require('express-validator');
 const User = require('../models/User');
+const crypto = require('crypto');
+const { sendEmail } = require('../utils/sendEmail');
 
 // Generate JWT token
 const generateToken = (userId, role) => {
@@ -10,16 +12,21 @@ const generateToken = (userId, role) => {
 };
 
 // Validation rules
-const registerValidation = [
+const sendOtpValidation = [
   body('name').trim().notEmpty().withMessage('Name is required'),
   body('email').isEmail().withMessage('Valid email is required'),
   body('password')
     .isLength({ min: 6 })
     .withMessage('Password must be at least 6 characters'),
   body('role')
-    .isIn(['attendee', 'organizer'])
-    .withMessage('Role must be attendee or organizer'),
+    .isIn(['attendee', 'organizer', 'admin'])
+    .withMessage('Role must be valid'),
   body('college').trim().notEmpty().withMessage('College is required'),
+];
+
+const verifyOtpValidation = [
+  body('email').isEmail().withMessage('Valid email is required'),
+  body('code').notEmpty().withMessage('OTP Code is required'),
 ];
 
 const loginValidation = [
@@ -27,9 +34,9 @@ const loginValidation = [
   body('password').notEmpty().withMessage('Password is required'),
 ];
 
-// @desc    Register a new user
-// @route   POST /api/auth/register
-const register = async (req, res) => {
+// @desc    Step 1: Save details & send OTP to email
+// @route   POST /api/auth/send-register-otp
+const sendRegisterOtp = async (req, res) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -37,23 +44,105 @@ const register = async (req, res) => {
     }
 
     const { name, email, password, role, college, city, organizerType, organization, bio } = req.body;
+    const lowerEmail = email.toLowerCase();
 
     // Check if user exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: 'User already exists with this email' });
+    let user = await User.findOne({ email: lowerEmail });
+    if (user && user.isEmailVerified) {
+      return res.status(400).json({ message: 'User already exists and is verified' });
     }
 
-    // Create user
-    const userData = { name, email, password, role, college, city };
+    // Generate 6-digit OTP
+    const otpCode = crypto.randomInt(100000, 999999).toString();
+    const hashedCode = crypto.createHash('sha256').update(otpCode).digest('hex');
+
+    const userData = { 
+      name, 
+      email: lowerEmail, 
+      password, 
+      role, 
+      college, 
+      city,
+      isEmailVerified: false,
+      emailOtpCode: hashedCode,
+      emailOtpExpire: Date.now() + 15 * 60 * 1000 // 15 mins
+    };
+
     if (role === 'organizer') {
       userData.organizerType = organizerType || 'independent';
       userData.organization = organizerType === 'organization' ? organization : null;
       userData.bio = bio || null;
     }
-    const user = await User.create(userData);
 
-    // Generate token
+    if (user && !user.isEmailVerified) {
+      // Update existing unverified user
+      user = await User.findByIdAndUpdate(user._id, userData, { new: true });
+    } else {
+      // Create new unverified user
+      user = await User.create(userData);
+    }
+
+    // Send email
+    const emailHtml = `
+      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 500px; margin: 0 auto; background: #0a0a0f; border-radius: 16px; overflow: hidden; border: 1px solid #1e1e2e;">
+        <div style="background: linear-gradient(135deg, #10b981, #059669); padding: 30px; text-align: center;">
+          <h1 style="color: white; margin: 0; font-size: 24px;">✉️ Email Verification</h1>
+        </div>
+        <div style="padding: 30px; color: #f0f0f5;">
+          <p style="font-size: 16px; margin-bottom: 20px;">Welcome to Eventify! Please verify your email to complete registration.</p>
+          <div style="background: #111118; border: 1px solid #1e1e2e; border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 20px;">
+            <p style="color: #9ca3b0; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 10px 0;">Your Verification OTP</p>
+            <p style="font-size: 36px; font-weight: 800; color: #34d399; letter-spacing: 8px; margin: 0;">${otpCode}</p>
+          </div>
+          <p style="color: #9ca3b0; font-size: 14px;">This code expires in <strong style="color: #f0f0f5;">15 minutes</strong>.</p>
+        </div>
+      </div>
+    `;
+
+    await sendEmail({
+      to: user.email,
+      subject: '✉️ Eventify — Registration OTP',
+      html: emailHtml,
+    });
+
+    res.status(200).json({ message: 'OTP sent to email. Please verify.' });
+  } catch (error) {
+    console.error('Send OTP error:', error.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    Step 2: Verify OTP and complete Registration
+// @route   POST /api/auth/verify-register-otp
+const verifyRegisterOtp = async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { email, code } = req.body;
+    const lowerEmail = email.toLowerCase();
+    
+    const hashedCode = crypto.createHash('sha256').update(code).digest('hex');
+
+    const user = await User.findOne({
+      email: lowerEmail,
+      emailOtpCode: hashedCode,
+      emailOtpExpire: { $gt: Date.now() },
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid or expired OTP' });
+    }
+
+    // Mark as verified
+    user.isEmailVerified = true;
+    user.emailOtpCode = null;
+    user.emailOtpExpire = null;
+    await user.save();
+
+    // Generate JWT token finally
     const token = generateToken(user._id, user.role);
 
     res.status(201).json({
@@ -69,9 +158,10 @@ const register = async (req, res) => {
         organization: user.organization,
         bio: user.bio,
       },
+      message: 'Registration successful!'
     });
   } catch (error) {
-    console.error('Register error:', error.message);
+    console.error('Verify OTP error:', error.message);
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -88,9 +178,14 @@ const login = async (req, res) => {
     const { email, password } = req.body;
 
     // Find user
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) {
       return res.status(401).json({ message: 'Invalid email or password' });
+    }
+
+    // Check if email is verified
+    if (user.isEmailVerified === false) {
+      return res.status(403).json({ message: 'Please complete your email verification first' });
     }
 
     // Check password
@@ -153,7 +248,6 @@ const forgotPassword = async (req, res) => {
     }
 
     // Generate 6-digit reset code
-    const crypto = require('crypto');
     const resetCode = crypto.randomInt(100000, 999999).toString();
 
     // Hash the code before saving
@@ -163,8 +257,7 @@ const forgotPassword = async (req, res) => {
     await user.save({ validateBeforeSave: false });
 
     // Send email
-    const { sendEmail } = require('../utils/sendEmail');
-    const emailHtml = `
+    const emailHtml = \`
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 500px; margin: 0 auto; background: #0a0a0f; border-radius: 16px; overflow: hidden; border: 1px solid #1e1e2e;">
         <div style="background: linear-gradient(135deg, #6366f1, #8b5cf6); padding: 30px; text-align: center;">
           <h1 style="color: white; margin: 0; font-size: 24px;">🔐 Password Reset</h1>
@@ -173,13 +266,13 @@ const forgotPassword = async (req, res) => {
           <p style="font-size: 16px; margin-bottom: 20px;">You requested a password reset for your Eventify account.</p>
           <div style="background: #111118; border: 1px solid #1e1e2e; border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 20px;">
             <p style="color: #9ca3b0; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 10px 0;">Your Reset Code</p>
-            <p style="font-size: 36px; font-weight: 800; color: #818cf8; letter-spacing: 8px; margin: 0;">${resetCode}</p>
+            <p style="font-size: 36px; font-weight: 800; color: #818cf8; letter-spacing: 8px; margin: 0;">\${resetCode}</p>
           </div>
           <p style="color: #9ca3b0; font-size: 14px;">This code expires in <strong style="color: #f0f0f5;">15 minutes</strong>.</p>
           <p style="color: #6b7280; font-size: 12px; margin-top: 20px;">If you didn't request this, please ignore this email.</p>
         </div>
       </div>
-    `;
+    \`;
 
     await sendEmail({
       to: user.email,
@@ -206,7 +299,6 @@ const resetPassword = async (req, res) => {
       return res.status(400).json({ message: 'Password must be at least 6 characters' });
     }
 
-    const crypto = require('crypto');
     const hashedCode = crypto.createHash('sha256').update(code).digest('hex');
 
     const user = await User.findOne({
@@ -232,11 +324,13 @@ const resetPassword = async (req, res) => {
 };
 
 module.exports = {
-  register,
+  sendRegisterOtp,
+  verifyRegisterOtp,
   login,
   getMe,
   forgotPassword,
   resetPassword,
-  registerValidation,
+  sendOtpValidation,
+  verifyOtpValidation,
   loginValidation,
 };

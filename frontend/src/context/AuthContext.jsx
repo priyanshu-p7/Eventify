@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { jwtDecode } from 'jwt-decode';
-import { loginUser, registerUser, getMe } from '../services/api';
+import { loginUser, sendRegisterOtp, verifyRegisterOtp, getMe } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -41,8 +41,13 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
-  const register = async (userData) => {
-    const { data } = await registerUser(userData);
+  const sendOtp = async (userData) => {
+    const { data } = await sendRegisterOtp(userData);
+    return data;
+  };
+
+  const verifyOtp = async (verificationData) => {
+    const { data } = await verifyRegisterOtp(verificationData);
     localStorage.setItem('eventify_token', data.token);
     setToken(data.token);
     setUser(data.user);
@@ -57,7 +62,7 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, loading, login, register, logout }}
+      value={{ user, token, loading, login, sendOtp, verifyOtp, logout }}
     >
       {children}
     </AuthContext.Provider>

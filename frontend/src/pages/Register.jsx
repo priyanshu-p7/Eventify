@@ -1,25 +1,32 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Rocket, Mic } from 'lucide-react';
+import { Rocket, Mic, GraduationCap, MailCheck, User, UserCircle } from 'lucide-react';
 import PasswordInput from '../components/PasswordInput';
 import CustomSelect from '../components/CustomSelect';
 
 const Register = () => {
-  const { register } = useAuth();
+  const { sendOtp, verifyOtp } = useAuth();
   const navigate = useNavigate();
+
+  // Multi-step state
+  const [step, setStep] = useState(1);
+
+  // Form state
   const [form, setForm] = useState({
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
-    role: 'attendee',
+    role: 'attendee', // Set in Step 1
     college: '',
     city: '',
     organizerType: 'independent',
     organization: '',
     bio: '',
   });
+
+  const [otpCode, setOtpCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -27,7 +34,13 @@ const Register = () => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
+  // Skip step 1
+  const handleRoleSelect = (role) => {
+    setForm({ ...form, role });
+    setStep(2);
+  };
+
+  const handleSendOtp = async (e) => {
     e.preventDefault();
     setError('');
     if (form.password !== form.confirmPassword) {
@@ -36,14 +49,33 @@ const Register = () => {
     }
     setLoading(true);
     try {
-      const data = await register(form);
+      await sendOtp(form);
+      setStep(3);
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Failed to send OTP';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (otpCode.length !== 6) {
+      setError('Please enter a 6-digit OTP code');
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await verifyOtp({ email: form.email, code: otpCode });
       if (data.user.role === 'organizer') {
         navigate('/dashboard');
       } else {
         navigate('/explore');
       }
     } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Registration failed';
+      const msg = err.response?.data?.message || 'Invalid or expired OTP';
       setError(msg);
     } finally {
       setLoading(false);
@@ -55,183 +87,197 @@ const Register = () => {
       <div className="absolute top-1/3 right-1/4 w-80 h-80 z-[-5] rounded-full opacity-10 blur-3xl" style={{ background: 'var(--accent)' }} />
 
       <div className="w-full max-w-2xl animate-slideUp">
-        <div className="text-center mb-6">
-          <div className="flex justify-center mb-3">
-            <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center">
-              <Rocket className="text-[var(--primary)]" size={28} />
-            </div>
-          </div>
-          <h1 className="text-2xl font-bold mb-1.5">Create your account</h1>
-          <p className="text-sm text-[var(--text-secondary)]">Join Eventify and start exploring events</p>
+        {/* Step Indicator */}
+        <div className="flex items-center justify-center mb-8 gap-4 px-4 w-full max-w-sm mx-auto">
+          <div className={\`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors \${step >= 1 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}\`}>1</div>
+          <div className={\`h-1 flex-1 rounded-full transition-colors \${step >= 2 ? 'bg-blue-600' : 'bg-slate-200'}\`}></div>
+          <div className={\`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors \${step >= 2 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}\`}>2</div>
+          <div className={\`h-1 flex-1 rounded-full transition-colors \${step >= 3 ? 'bg-blue-600' : 'bg-slate-200'}\`}></div>
+          <div className={\`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors \${step >= 3 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}\`}>3</div>
         </div>
 
-        <div className="card p-6 md:p-8 z-90">
+        <div className="card p-6 md:p-8 z-90 relative overflow-hidden">
           {error && (
-            <div className="mb-6 p-3 rounded-lg text-sm text-[var(--error)]" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)' }}>
+            <div className="mb-6 animate-fadeIn p-3 rounded-lg text-sm text-[var(--error)]" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)' }}>
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
-              <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Full Name</label>
-                <input
-                  type="text"
-                  name="name"
-                  value={form.name}
-                  onChange={handleChange}
-                  className="input-field"
-                  placeholder="John Doe"
-                  required
-                />
-              </div>
+          {/* Step 1: Select Role */}
+          {step === 1 && (
+            <div className="animate-fadeIn">
+               <div className="text-center mb-8">
+                 <h2 className="text-3xl font-black mb-2 text-slate-800">Welcome to Eventify</h2>
+                 <p className="text-slate-500 font-medium">How would you like to use the platform?</p>
+               </div>
+               
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <button 
+                  onClick={() => handleRoleSelect('attendee')}
+                  className="flex flex-col items-center justify-center p-8 border-2 border-slate-100 rounded-2xl hover:border-blue-500 hover:bg-blue-50/50 transition-all group shadow-sm hover:shadow-md"
+                 >
+                   <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-blue-600 transition-colors">
+                     <GraduationCap className="text-blue-600 group-hover:text-white transition-colors" size={32} />
+                   </div>
+                   <h3 className="text-xl font-bold text-slate-800 mb-2">Attendee</h3>
+                   <p className="text-sm text-slate-500 text-center">I want to discover, book, and attend awesome local events.</p>
+                 </button>
 
-              <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Email Address</label>
-                <input
-                  type="email"
-                  name="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  className="input-field"
-                  placeholder="you@example.com"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Password</label>
-                <PasswordInput
-                  name="password"
-                  value={form.password}
-                  onChange={handleChange}
-                  placeholder="Min. 6 characters"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Confirm Password</label>
-                <PasswordInput
-                  name="confirmPassword"
-                  value={form.confirmPassword}
-                  onChange={handleChange}
-                  placeholder="Re-enter password"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">College / Institution</label>
-                <input
-                  type="text"
-                  name="college"
-                  value={form.college}
-                  onChange={handleChange}
-                  className="input-field"
-                  placeholder="Your college name"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">City <span className="text-[var(--text-muted)] opacity-60">(optional)</span></label>
-                <input
-                  type="text"
-                  name="city"
-                  value={form.city}
-                  onChange={handleChange}
-                  className="input-field"
-                  placeholder="Your city"
-                />
-              </div>
+                 <button 
+                  onClick={() => handleRoleSelect('organizer')}
+                  className="flex flex-col items-center justify-center p-8 border-2 border-slate-100 rounded-2xl hover:border-emerald-500 hover:bg-emerald-50/50 transition-all group shadow-sm hover:shadow-md"
+                 >
+                   <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-emerald-600 transition-colors">
+                     <Mic className="text-emerald-600 group-hover:text-white transition-colors" size={32} />
+                   </div>
+                   <h3 className="text-xl font-bold text-slate-800 mb-2">Organizer</h3>
+                   <p className="text-sm text-slate-500 text-center">I want to create, manage, and host professional events.</p>
+                 </button>
+               </div>
+               
+               <p className="mt-8 text-center text-sm text-[var(--text-muted)]">
+                 Already have an account?{' '}
+                 <Link to="/login" className="text-[var(--primary)] hover:underline no-underline font-bold text-[12px] uppercase">
+                   Sign in instead
+                 </Link>
+               </p>
             </div>
+          )}
 
-            <div className="pt-2 border-t border-[var(--border)] mt-2">
-              <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-3 ml-1">Choose your account type</label>
-              <CustomSelect
-                name="role"
-                value={form.role}
-                onChange={handleChange}
-                options={[
-                  { value: 'attendee', label: 'Attendee — I want to discover & book events' },
-                  { value: 'organizer', label: 'Organizer — I want to create & manage events' },
-                ]}
-              />
-            </div>
+          {/* Step 2: User Details */}
+          {step === 2 && (
+            <div className="animate-slideUp">
+               <div className="flex items-center gap-3 mb-6">
+                 <button onClick={() => setStep(1)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors text-sm font-bold">←</button>
+                 <h2 className="text-2xl font-black text-slate-800">Profile Details</h2>
+               </div>
 
-            {/* Organizer-specific fields */}
-            {form.role === 'organizer' && (
-              <div className="p-6 rounded-2xl animate-fadeIn flex flex-col gap-5" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-                <div className="flex items-center gap-2 pb-2" style={{ borderBottom: '1px solid var(--border)' }}>
-                  <Mic size={16} className="text-[var(--primary)]" />
-                  <p className="text-[10px] text-[var(--primary)] uppercase tracking-widest font-black">Organizer Details</p>
-                </div>
+               <form onSubmit={handleSendOtp} className="flex flex-col gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Full Name</label>
+                      <div className="relative">
+                        <User className="absolute left-3.5 top-3.5 text-slate-300" size={18} />
+                        <input type="text" name="name" value={form.name} onChange={handleChange} className="input-field !pl-10" placeholder="John Doe" required />
+                      </div>
+                    </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Organizing as</label>
-                    <CustomSelect
-                      name="organizerType"
-                      value={form.organizerType}
-                      onChange={handleChange}
-                      options={[
-                        { value: 'independent', label: 'Independent' },
-                        { value: 'organization', label: 'Organization' },
-                      ]}
-                    />
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Email Address</label>
+                      <input type="email" name="email" value={form.email} onChange={handleChange} className="input-field" placeholder="you@example.com" required />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Password</label>
+                      <PasswordInput name="password" value={form.password} onChange={handleChange} placeholder="Min. 6 characters" />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Confirm Password</label>
+                      <PasswordInput name="confirmPassword" value={form.confirmPassword} onChange={handleChange} placeholder="Re-enter password" />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">College / Institution</label>
+                      <input type="text" name="college" value={form.college} onChange={handleChange} className="input-field" placeholder="Your college name" required />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">City <span className="text-[var(--text-muted)] opacity-60">(optional)</span></label>
+                      <input type="text" name="city" value={form.city} onChange={handleChange} className="input-field" placeholder="Your city" />
+                    </div>
                   </div>
 
-                  {form.organizerType === 'organization' && (
-                    <div className="animate-fadeIn">
-                      <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Organization Name</label>
-                      <input
-                        type="text"
-                        name="organization"
-                        value={form.organization}
-                        onChange={handleChange}
-                        className="input-field"
-                        placeholder="e.g., Google Developer Club"
-                        required
-                      />
+                  {/* Organizer-specific fields */}
+                  {form.role === 'organizer' && (
+                    <div className="p-6 rounded-2xl animate-fadeIn flex flex-col gap-5 mt-4" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+                      <div className="flex items-center gap-2 pb-2" style={{ borderBottom: '1px solid var(--border)' }}>
+                        <UserCircle size={16} className="text-emerald-500" />
+                        <p className="text-[10px] text-emerald-600 uppercase tracking-widest font-black">Organizer Portfolio</p>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                          <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Organizing as</label>
+                          <CustomSelect name="organizerType" value={form.organizerType} onChange={handleChange} options={[{ value: 'independent', label: 'Independent' }, { value: 'organization', label: 'Organization' }]} />
+                        </div>
+
+                        {form.organizerType === 'organization' && (
+                          <div className="animate-fadeIn">
+                            <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Company / Org Name</label>
+                            <input type="text" name="organization" value={form.organization} onChange={handleChange} className="input-field" placeholder="e.g., Tech Club" required />
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">Short Bio</label>
+                        <textarea name="bio" value={form.bio} onChange={handleChange} className="input-field !py-3" rows="2" placeholder="Tell attendees a bit about yourself..." />
+                      </div>
                     </div>
                   )}
-                </div>
 
-                <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)] mb-2 ml-1">
-                    Short Bio <span className="opacity-60">(Describe yourself or group)</span>
-                  </label>
-                  <textarea
-                    name="bio"
-                    value={form.bio}
-                    onChange={handleChange}
-                    className="input-field !py-3"
-                    rows="2"
-                    placeholder="Tell attendees a bit about yourself..."
-                  />
-                </div>
-              </div>
-            )}
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="btn-primary w-full !py-4 text-sm font-black uppercase tracking-widest mt-4"
+                  >
+                    {loading ? (
+                      <div className="flex items-center justify-center gap-2">
+                         <div className="w-5 h-5 border-[3px] border-white/30 border-t-white rounded-full animate-spin" />
+                         <span>Sending...</span>
+                      </div>
+                    ) : (
+                      <>Continue to Email Verification</>
+                    )}
+                  </button>
+               </form>
+            </div>
+          )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary w-full !py-4 text-sm font-black uppercase tracking-widest flex items-center justify-center gap-3 shadow-lg shadow-blue-500/20 mt-2"
-            >
-              {loading ? (
-                <div className="w-5 h-5 border-[3px] border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <>Create Account</>
-              )}
-            </button>
-          </form>
+          {/* Step 3: Validate OTP */}
+          {step === 3 && (
+            <div className="animate-slideUp max-w-sm mx-auto py-4 text-center">
+               <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                 <MailCheck size={40} />
+               </div>
+               <h2 className="text-2xl font-black text-slate-800 mb-2">Check your email</h2>
+               <p className="text-sm text-slate-500 mb-8 font-medium">We've sent a 6-digit verification code to <span className="font-bold text-slate-800">{form.email}</span></p>
 
-          <p className="mt-6 text-center text-sm text-[var(--text-muted)]">
-            Already have an account?{' '}
-            <Link to="/login" className="text-[var(--primary-light)] hover:underline no-underline uppercase tracking-widest font-black text-[10px]">
-              Sign in
-            </Link>
-          </p>
+               <form onSubmit={handleVerifyOtp} className="flex flex-col gap-6">
+                 <div>
+                   <input 
+                     type="text" 
+                     maxLength="6"
+                     value={otpCode}
+                     onChange={(e) => setOtpCode(e.target.value.replace(/\\D/g, ''))}
+                     className="w-full text-center text-4xl font-black tracking-[0.5em] py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all outline-none" 
+                     placeholder="000000" 
+                     required
+                   />
+                 </div>
+                 <button
+                    type="submit"
+                    disabled={loading || otpCode.length !== 6}
+                    className="btn-primary w-full !py-4 text-sm font-black uppercase tracking-widest"
+                  >
+                    {loading ? (
+                       <div className="w-5 h-5 border-[3px] border-white/30 border-t-white rounded-full animate-spin mx-auto" />
+                    ) : (
+                      <>Complete Setup & Login</>
+                    )}
+                 </button>
+               </form>
+               
+               <button 
+                onClick={() => setStep(2)} 
+                className="mt-6 text-xs text-slate-400 font-bold uppercase tracking-wider hover:text-slate-600 transition-colors"
+               >
+                 ← Back to Details
+               </button>
+            </div>
+          )}
+
         </div>
       </div>
     </div>
