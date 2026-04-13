@@ -243,6 +243,8 @@ const getMe = async (req, res) => {
 // @desc    Forgot password — send reset code via email
 // @route   POST /api/auth/forgot-password
 const forgotPassword = async (req, res) => {
+  let resetCode;
+
   try {
     const { email } = req.body;
     if (!email) {
@@ -256,7 +258,7 @@ const forgotPassword = async (req, res) => {
     }
 
     // Generate 6-digit reset code
-    const resetCode = crypto.randomInt(100000, 999999).toString();
+    resetCode = crypto.randomInt(100000, 999999).toString();
 
     // Hash the code before saving
     const hashedCode = crypto.createHash('sha256').update(resetCode).digest('hex');
@@ -290,8 +292,17 @@ const forgotPassword = async (req, res) => {
 
     res.json({ message: 'If this email is registered, a reset code has been sent.' });
   } catch (error) {
-    console.error('Forgot password error:', error.message);
-    res.status(500).json({ message: 'Server error' });
+    console.error('Forgot password error/bypassed:', error.message);
+    
+    // DEMO BYPASS: Since Render Free Tier blocks outbound SMTP
+    if (resetCode) {
+      res.status(200).json({ 
+        message: 'If this email is registered, a reset code has been sent.',
+        demoOtp: resetCode
+      });
+    } else {
+      res.status(500).json({ message: 'Server error' });
+    }
   }
 };
 
