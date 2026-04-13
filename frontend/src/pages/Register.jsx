@@ -29,6 +29,7 @@ const Register = () => {
   const [otpCode, setOtpCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [slowWarning, setSlowWarning] = useState(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -43,18 +44,22 @@ const Register = () => {
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setError('');
+    setSlowWarning(false);
     if (form.password !== form.confirmPassword) {
       setError('Passwords do not match');
       return;
     }
     setLoading(true);
+    const slowTimer = setTimeout(() => setSlowWarning(true), 6000);
     try {
       await sendOtp(form);
       setStep(3);
     } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Failed to send OTP';
+      const msg = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Failed to send OTP. Please try again.';
       setError(msg);
     } finally {
+      clearTimeout(slowTimer);
+      setSlowWarning(false);
       setLoading(false);
     }
   };
@@ -98,8 +103,13 @@ const Register = () => {
 
         <div className="card p-6 md:p-8 z-90 relative overflow-hidden">
           {error && (
-            <div className="mb-6 animate-fadeIn p-3 rounded-lg text-sm text-[var(--error)]" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)' }}>
+            <div className="mb-6 animate-fadeIn p-3 rounded-lg text-sm text-red-600 bg-red-50 border border-red-200 font-medium">
               {error}
+            </div>
+          )}
+          {slowWarning && !error && (
+            <div className="mb-6 animate-fadeIn p-3 rounded-lg text-sm text-amber-700 bg-amber-50 border border-amber-200">
+              Server is warming up, this may take a few seconds...
             </div>
           )}
 
@@ -250,7 +260,7 @@ const Register = () => {
                      type="text" 
                      maxLength="6"
                      value={otpCode}
-                     onChange={(e) => setOtpCode(e.target.value.replace(/\\D/g, ''))}
+                     onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, ''))}
                      className="w-full text-center text-4xl font-black tracking-[0.5em] py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all outline-none" 
                      placeholder="000000" 
                      required
