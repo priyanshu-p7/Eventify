@@ -101,14 +101,15 @@ const sendRegisterOtp = async (req, res) => {
 
     await sendEmail({
       to: user.email,
-      subject: '✉️ Eventify — Registration OTP',
+      subject: 'Eventify — Email Verification OTP',
       html: emailHtml,
+      critical: true,
     });
 
     res.status(200).json({ message: 'OTP sent to email. Please verify.' });
   } catch (error) {
     console.error('Send OTP error:', error.message);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ message: error.message || 'Server error. Could not send OTP.' });
   }
 };
 
