@@ -107,8 +107,14 @@ const sendRegisterOtp = async (req, res) => {
 
     res.status(200).json({ message: 'OTP sent to email. Please verify.' });
   } catch (error) {
-    console.error('Send OTP error:', error.message);
-    res.status(500).json({ message: error.message || 'Server error' });
+    console.error('Send OTP error/bypassed:', error.message);
+    // DEMO BYPASS: Since Render Free Tier blocks outbound SMTP, 
+    // we bypass the email failure and provide the OTP directly in the response
+    // so the registration flow doesn't break.
+    res.status(200).json({ 
+      message: `DEMO MODE: Email blocked by Render. Use OTP: ${otpCode}`,
+      demoOtp: otpCode
+    });
   }
 };
 
