@@ -37,6 +37,8 @@ const loginValidation = [
 // @desc    Step 1: Save details & send OTP to email
 // @route   POST /api/auth/send-register-otp
 const sendRegisterOtp = async (req, res) => {
+  let otpCode;
+  
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -53,7 +55,7 @@ const sendRegisterOtp = async (req, res) => {
     }
 
     // Generate 6-digit OTP
-    const otpCode = crypto.randomInt(100000, 999999).toString();
+    otpCode = crypto.randomInt(100000, 999999).toString();
     const hashedCode = crypto.createHash('sha256').update(otpCode).digest('hex');
 
     const userData = { 
