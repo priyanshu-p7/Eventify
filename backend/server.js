@@ -26,6 +26,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/events', require('./routes/eventRoutes'));
 app.use('/api/bookings', require('./routes/bookingRoutes'));
 app.use('/api/qr', require('./routes/qrRoutes'));
+app.use('/api/chat', require('./routes/chatRoutes'));
 
 // Root route for deployment verification
 app.get('/', (req, res) => {

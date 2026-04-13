@@ -257,7 +257,7 @@ const forgotPassword = async (req, res) => {
     await user.save({ validateBeforeSave: false });
 
     // Send email
-    const emailHtml = \`
+    const emailHtml = `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 500px; margin: 0 auto; background: #0a0a0f; border-radius: 16px; overflow: hidden; border: 1px solid #1e1e2e;">
         <div style="background: linear-gradient(135deg, #6366f1, #8b5cf6); padding: 30px; text-align: center;">
           <h1 style="color: white; margin: 0; font-size: 24px;">🔐 Password Reset</h1>
@@ -266,13 +266,13 @@ const forgotPassword = async (req, res) => {
           <p style="font-size: 16px; margin-bottom: 20px;">You requested a password reset for your Eventify account.</p>
           <div style="background: #111118; border: 1px solid #1e1e2e; border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 20px;">
             <p style="color: #9ca3b0; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 10px 0;">Your Reset Code</p>
-            <p style="font-size: 36px; font-weight: 800; color: #818cf8; letter-spacing: 8px; margin: 0;">\${resetCode}</p>
+            <p style="font-size: 36px; font-weight: 800; color: #818cf8; letter-spacing: 8px; margin: 0;">${resetCode}</p>
           </div>
           <p style="color: #9ca3b0; font-size: 14px;">This code expires in <strong style="color: #f0f0f5;">15 minutes</strong>.</p>
           <p style="color: #6b7280; font-size: 12px; margin-top: 20px;">If you didn't request this, please ignore this email.</p>
         </div>
       </div>
-    \`;
+    `;
 
     await sendEmail({
       to: user.email,

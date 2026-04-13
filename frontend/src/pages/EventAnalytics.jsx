@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getEventAnalytics } from '../services/api';
-import { BarChart, Users, CheckSquare, ArrowLeft, Mail, GraduationCap, Ticket, Clock } from 'lucide-react';
+import { getEventAnalytics, updateBookingStatus } from '../services/api';
+import { BarChart, Users, CheckSquare, ArrowLeft, Mail, GraduationCap, Ticket, Clock, CheckCircle, XCircle } from 'lucide-react';
 
 const EventAnalytics = () => {
   const { id } = useParams();
@@ -22,6 +22,15 @@ const EventAnalytics = () => {
       setError(err.response?.data?.message || 'Error fetching analytics');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleUpdateStatus = async (bookingId, status) => {
+    try {
+      await updateBookingStatus(bookingId, status);
+      fetchAnalytics(); // Refresh
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to update status');
     }
   };
 
@@ -133,10 +142,21 @@ const EventAnalytics = () => {
                         <span className="flex items-center gap-1 whitespace-nowrap"><Clock size={12}/> {new Date(attendee.bookedAt).toLocaleString()}</span>
                       </td>
                       <td className="p-4">
-                        <span className={`badge ${attendee.status === 'checked-in' ? 'badge-checked-in' : 'badge-confirmed'}`}>
-                          {attendee.status === 'checked-in' ? <CheckSquare size={12} className="mr-1"/> : <Ticket size={12} className="mr-1"/>}
-                          {attendee.status}
-                        </span>
+                        {attendee.status === 'pending' ? (
+                          <div className="flex gap-2">
+                             <button onClick={() => handleUpdateStatus(attendee.id, 'confirmed')} className="text-emerald-600 bg-emerald-50 hover:bg-emerald-100 p-2 rounded-full transition-colors" title="Approve">
+                               <CheckCircle size={20} />
+                             </button>
+                             <button onClick={() => handleUpdateStatus(attendee.id, 'rejected')} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-full transition-colors" title="Reject">
+                               <XCircle size={20} />
+                             </button>
+                          </div>
+                        ) : (
+                          <span className={`badge ${attendee.status === 'checked-in' ? 'badge-checked-in' : attendee.status === 'rejected' ? 'bg-red-100 text-red-600 border border-red-200' : attendee.status === 'pending' ? 'bg-amber-100 text-amber-600' : 'badge-confirmed'}`}>
+                            {attendee.status === 'checked-in' ? <CheckSquare size={12} className="mr-1"/> : attendee.status === 'rejected' ? <XCircle size={12} className="mr-1"/> : <Ticket size={12} className="mr-1"/>}
+                            {attendee.status}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

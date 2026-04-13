@@ -15,8 +15,10 @@ import OrganizerDashboard from './pages/OrganizerDashboard';
 import ScanTicket from './pages/ScanTicket';
 import ForgotPassword from './pages/ForgotPassword';
 import EventAnalytics from './pages/EventAnalytics';
+import AdminDashboard from './pages/AdminDashboard';
 
 import ScrollToTop from './components/ScrollToTop';
+import Chatbot from './components/Chatbot';
 
 function App() {
   return (
@@ -86,9 +88,20 @@ function App() {
                   </PrivateRoute>
                 }
               />
+
+              {/* Admin routes */}
+              <Route
+                path="/admin"
+                element={
+                  <PrivateRoute roles={['admin']}>
+                    <AdminDashboard />
+                  </PrivateRoute>
+                }
+              />
             </Routes>
           </main>
           <Footer />
+          <Chatbot />
         </div>
       </BrowserRouter>
     </AuthProvider>

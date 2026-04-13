@@ -7,8 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      '/api': 'https://kalpathon-eventify.onrender.com',
-      '/uploads': 'https://kalpathon-eventify.onrender.com',
+      '/api': 'https://eventify-xfxo.onrender.com/api',
+      '/uploads': 'https://eventify-xfxo.onrender.com/api',
     },
   },
 })

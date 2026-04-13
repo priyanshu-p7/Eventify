@@ -21,6 +21,7 @@ const CreateEvent = () => {
     description: '',
     category: 'Technology',
     eventType: 'openEvent',
+    shortlistingType: 'fcfs',
     date: '',
     time: '',
     location: '',
@@ -294,6 +295,17 @@ const CreateEvent = () => {
                   options={[
                     { value: 'openEvent', label: 'Open Event — Anyone can join' },
                     { value: 'collegeOnlyEvent', label: 'College Only — Restricted to your college' }
+                  ]}
+                />
+
+                <label className="block text-sm font-bold text-[var(--text-secondary)] pt-4 mt-2 mb-4 uppercase tracking-wide border-t border-[var(--border)]">Registration Type</label>
+                <CustomSelect
+                  name="shortlistingType"
+                  value={form.shortlistingType}
+                  onChange={handleChange}
+                  options={[
+                    { value: 'fcfs', label: 'First Come First Serve (Automatic Tickets)' },
+                    { value: 'manual', label: 'Manual Review (Select Attendees Manually)' }
                   ]}
                 />
 

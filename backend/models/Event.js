@@ -72,6 +72,15 @@ const eventSchema = new mongoose.Schema({
     enum: ['manual', 'fcfs'],
     default: 'fcfs',
   },
+  adminStatus: {
+    type: String,
+    enum: ['pending', 'approved', 'rejected'],
+    default: 'pending',
+  },
+  adminComment: {
+    type: String,
+    default: null,
+  },
   isApproved: {
     type: Boolean,
     default: false,
@@ -82,10 +91,6 @@ const eventSchema = new mongoose.Schema({
       date: { type: Date, default: Date.now },
     }
   ],
-  indoorStructuralImage: {
-    type: String,
-    default: null,
-  },
   createdAt: {
     type: Date,
     default: Date.now,

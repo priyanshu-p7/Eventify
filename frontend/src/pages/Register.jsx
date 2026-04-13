@@ -89,11 +89,11 @@ const Register = () => {
       <div className="w-full max-w-2xl animate-slideUp">
         {/* Step Indicator */}
         <div className="flex items-center justify-center mb-8 gap-4 px-4 w-full max-w-sm mx-auto">
-          <div className={\`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors \${step >= 1 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}\`}>1</div>
-          <div className={\`h-1 flex-1 rounded-full transition-colors \${step >= 2 ? 'bg-blue-600' : 'bg-slate-200'}\`}></div>
-          <div className={\`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors \${step >= 2 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}\`}>2</div>
-          <div className={\`h-1 flex-1 rounded-full transition-colors \${step >= 3 ? 'bg-blue-600' : 'bg-slate-200'}\`}></div>
-          <div className={\`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors \${step >= 3 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}\`}>3</div>
+          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${step >= 1 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}`}>1</div>
+          <div className={`h-1 flex-1 rounded-full transition-colors ${step >= 2 ? 'bg-blue-600' : 'bg-slate-200'}`}></div>
+          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${step >= 2 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}`}>2</div>
+          <div className={`h-1 flex-1 rounded-full transition-colors ${step >= 3 ? 'bg-blue-600' : 'bg-slate-200'}`}></div>
+          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${step >= 3 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}`}>3</div>
         </div>
 
         <div className="card p-6 md:p-8 z-90 relative overflow-hidden">

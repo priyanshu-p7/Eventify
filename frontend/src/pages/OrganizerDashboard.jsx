@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getEvents, deleteEvent, getEventAnalytics } from '../services/api';
-import EventCard from '../components/EventCard';
+import { getMyEvents, deleteEvent, getEventAnalytics } from '../services/api';
+import HorizontalEventCard from '../components/HorizontalEventCard';
 import { useAuth } from '../context/AuthContext';
-import { PlusCircle, LayoutDashboard, Calendar, Users, Ticket, CheckSquare, Pencil, Trash2 } from 'lucide-react';
+import { PlusCircle, Eye, Settings, ClipboardList, Pencil, Trash2, LayoutDashboard, Calendar, Ticket, CheckSquare, Users } from 'lucide-react';
 
 const OrganizerDashboard = () => {
   const { user } = useAuth();
@@ -22,14 +22,9 @@ const OrganizerDashboard = () => {
 
   const fetchDashboardData = async () => {
     try {
-      const { data } = await getEvents();
-      // Filter events to only show those owned by the current organizer
-      const myEvents = data.filter(e => 
-        e.organizerId?._id === user?._id || 
-        e.organizerId === user?._id ||
-        e.organizerId?._id === user?.id || 
-        e.organizerId === user?.id
-      );
+      const { data } = await getMyEvents();
+      // data is already filtered by backend
+      const myEvents = data;
       setEvents(myEvents);
 
       // Aggregate dashboard stats
@@ -153,57 +148,54 @@ const OrganizerDashboard = () => {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+            <div className="flex flex-col gap-8 max-w-7xl mx-auto pb-10 w-full px-4 sm:px-6 lg:px-8">
               {events.map((event) => {
                 const expired = isEventExpired(event.date);
                 
                 return (
                   <div key={event._id} className="relative group">
-                    <EventCard event={event} />
+
                     
-                    {/* Action Overlay */}
-                    <div className={`absolute top-4 left-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 
-                      ${expired ? 'grayscale-[0.5]' : ''}`}>
-                      <Link
-                        to={`/edit-event/${event._id}`}
-                        className="w-10 h-10 rounded-full bg-white shadow-lg flex items-center justify-center text-blue-600 hover:bg-blue-50 transition-colors"
-                        title="Edit Event"
-                      >
-                        <Pencil size={18} />
-                      </Link>
-                      <Link
-                        to={`/analytics/${event._id}`}
-                        className="w-10 h-10 rounded-full bg-white shadow-lg flex items-center justify-center text-indigo-600 hover:bg-indigo-50 transition-colors"
-                        title="View Attendees"
-                      >
-                        <Users size={18} />
-                      </Link>
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleDelete(event._id);
-                        }}
-                        className="w-10 h-10 rounded-full bg-white shadow-lg border-none flex items-center justify-center text-red-500 hover:bg-red-50 cursor-pointer transition-colors"
-                        title="Delete Event"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
+                    <HorizontalEventCard 
+                      event={event} 
+                      renderActions={(evt) => (
+                        <div className="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-gray-100">
+                           <Link 
+                             onClick={(e)=>e.stopPropagation()} 
+                             to={`/events/${evt._id}`} 
+                             className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 flex items-center gap-2 text-[13px] font-semibold hover:bg-gray-50 transition-colors bg-white shadow-sm"
+                           >
+                             <Eye size={16} /> View
+                           </Link>
+                           
+                           <Link 
+                             onClick={(e)=>e.stopPropagation()} 
+                             to={`/analytics/${evt._id}`} 
+                             className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 flex items-center gap-2 text-[13px] font-semibold hover:bg-gray-50 transition-colors bg-white shadow-sm"
+                           >
+                             <Settings size={16} /> Manage
+                           </Link>
+                           
+                           <Link 
+                             onClick={(e)=>e.stopPropagation()} 
+                             to={`/edit-event/${evt._id}`} 
+                             className="px-4 py-2 rounded-md border border-blue-600 text-blue-600 flex items-center gap-2 text-[13px] font-semibold hover:bg-blue-50 transition-colors bg-white shadow-sm"
+                           >
+                             <Pencil size={16} /> Edit
+                           </Link>
+                           
+                           <button 
+                             onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDelete(evt._id); }} 
+                             className="px-4 py-2 rounded-md border border-red-500 text-red-600 flex items-center gap-2 text-[13px] font-semibold hover:bg-red-50 transition-colors bg-white shadow-sm ml-auto"
+                           >
+                             <Trash2 size={16} /> Delete
+                           </button>
+                        </div>
+                      )}
+                    />
+
                     
-                    {/* Stats overlay inside card on hover */}
-                    <div className="absolute inset-x-5 bottom-5 p-3.5 bg-white/95 backdrop-blur-xl border border-white shadow-[0_10px_25px_-5px_rgba(0,0,0,0.1)] translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 z-20 rounded-2xl flex justify-between items-center overflow-hidden">
-                      <div className="text-center w-1/2 border-r border-slate-100">
-                        <p className="text-[9px] text-slate-400 font-black uppercase tracking-widest mb-1">Booked</p>
-                        <p className="font-black text-base text-[var(--primary)] leading-none">
-                          {(event.totalSeats - event.availableSeats)} <span className="text-xs font-bold text-slate-400">/ {event.totalSeats}</span>
-                        </p>
-                      </div>
-                      <div className="text-center w-1/2">
-                         <p className="text-[9px] text-slate-400 font-black uppercase tracking-widest mb-1">Revenue</p>
-                         <p className="font-black text-base text-emerald-600 leading-none">Free</p>
-                      </div>
-                    </div>
+
                   </div>
                 );
               })}

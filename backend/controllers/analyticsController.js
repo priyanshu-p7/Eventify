@@ -27,6 +27,7 @@ const getEventAnalytics = async (req, res) => {
 
     // Build attendees table
     const attendees = bookings.map(b => ({
+      id: b._id,
       userName: b.userId.name,
       userEmail: b.userId.email,
       userCollege: b.userId.college,

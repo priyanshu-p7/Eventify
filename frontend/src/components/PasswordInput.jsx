@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 
 const PasswordInput = ({ value, onChange, name, placeholder, required = true, minLength = 6 }) => {
   const [show, setShow] = useState(false);
@@ -18,11 +19,11 @@ const PasswordInput = ({ value, onChange, name, placeholder, required = true, mi
       <button
         type="button"
         onClick={() => setShow(!show)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none cursor-pointer text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors p-0 text-sm"
+        className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none cursor-pointer text-gray-400 hover:text-gray-600 transition-colors p-0"
         tabIndex={-1}
         title={show ? 'Hide password' : 'Show password'}
       >
-        {show ? '🙈' : '👁️'}
+        {show ? <EyeOff size={16} strokeWidth={2} /> : <Eye size={16} strokeWidth={2} />}
       </button>
     </div>
   );

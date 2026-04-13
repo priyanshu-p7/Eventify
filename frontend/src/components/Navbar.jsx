@@ -8,10 +8,11 @@ import {
   LogOut, 
   LayoutDashboard, 
   PlusCircle, 
-  ScanLine, 
   Search, 
   CalendarHeart,
-  Sparkles
+  Sparkles,
+  ShieldCheck,
+  ScanLine
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -53,8 +54,8 @@ const Navbar = () => {
     <div className={`fixed w-full top-0 z-[200] transition-all duration-700 ${scrolled ? 'md:top-3 md:px-12' : 'md:top-6 md:px-8'}`}>
       <nav className={`mx-auto transition-all duration-700 ease-in-out bg-slate-100/75 backdrop-blur-2xl border border-slate-200/50
         ${scrolled 
-          ? 'max-w-5xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.15)] md:rounded-full px-2' 
-          : 'max-w-7xl shadow-[0_10px_30px_rgba(0,0,0,0.08)] md:rounded-3xl px-4'
+          ? 'max-w-5xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.15)] md:rounded-xl px-2' 
+          : 'max-w-7xl shadow-[0_10px_30px_rgba(0,0,0,0.08)] md:rounded-2xl px-4'
         }
       `}>
         <div className={`px-4 sm:px-6 transition-all duration-700 ${scrolled ? 'lg:px-6' : 'lg:px-8'}`}>
@@ -101,6 +102,12 @@ const Navbar = () => {
                     <Link to="/my-tickets" className="relative group px-4 py-2.5 flex items-center gap-2 text-slate-700 font-bold text-[15px] tracking-wide transition-colors hover:text-indigo-700 rounded-xl overflow-hidden no-underline">
                       <div className="absolute inset-0 bg-indigo-50/80 scale-50 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-all duration-300 rounded-xl z-0"></div>
                       <span className="relative z-10 flex items-center gap-2"><CalendarHeart size={18} className="group-hover:scale-110 group-hover:text-indigo-600 transition-transform duration-300" /> My Tickets</span>
+                    </Link>
+                  )}
+                  {user.role === 'admin' && (
+                    <Link to="/admin" className="relative group px-4 py-2.5 flex items-center gap-2 text-slate-700 font-bold text-[15px] tracking-wide transition-colors hover:text-indigo-700 rounded-xl overflow-hidden no-underline">
+                      <div className="absolute inset-0 bg-indigo-50/80 scale-50 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-all duration-300 rounded-xl z-0"></div>
+                      <span className="relative z-10 flex items-center gap-2"><ShieldCheck size={18} className="group-hover:scale-110 group-hover:text-indigo-600 transition-transform duration-300" /> Admin</span>
                     </Link>
                   )}
                   {user.role === 'organizer' && (
@@ -197,6 +204,12 @@ const Navbar = () => {
                       <Link to="/my-tickets" onClick={() => setMobileOpen(false)} className="flex items-center gap-4 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50/50 rounded-2xl p-4 no-underline text-lg font-bold transition-all group">
                          <div className="w-10 h-10 rounded-full bg-slate-100 group-hover:bg-indigo-100 flex items-center justify-center transition-colors"><CalendarHeart size={20} /></div>
                          My Tickets
+                      </Link>
+                    )}
+                    {user.role === 'admin' && (
+                      <Link to="/admin" onClick={() => setMobileOpen(false)} className="flex items-center gap-4 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50/50 rounded-2xl p-4 no-underline text-lg font-bold transition-all group">
+                         <div className="w-10 h-10 rounded-full bg-slate-100 group-hover:bg-indigo-100 flex items-center justify-center transition-colors"><ShieldCheck size={20} /></div>
+                         Admin Panel
                       </Link>
                     )}
                     {user.role === 'organizer' && (

@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { getEventById, bookTicket, getMyBookings, getEventAnalytics } from '../services/api';
+import { getEventById, bookTicket, getMyBookings, getEventAnalytics, addEventNotice, editEventNotice, deleteEventNotice } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import LocationPicker from '../components/LocationPicker';
-import { Frown, PartyPopper, Clock4, GraduationCap, Globe, Calendar, Clock, MapPin, User, Ticket, AlertTriangle, CheckCircle, Users, ExternalLink } from 'lucide-react';
+import { Frown, ShieldCheck, PartyPopper, Clock4, GraduationCap, Globe, Calendar, Clock, MapPin, User, Ticket, AlertTriangle, CheckCircle, Users, ExternalLink, BellRing, Plus, Send, Pencil, Trash2, X, Check } from 'lucide-react';
 
 const EventDetails = () => {
   const { id } = useParams();
@@ -15,6 +15,10 @@ const EventDetails = () => {
   const [booking, setBooking] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [attendees, setAttendees] = useState([]);
+  const [noticeText, setNoticeText] = useState('');
+  const [addingNotice, setAddingNotice] = useState(false);
+  const [editingNotice, setEditingNotice] = useState(null); // { id, text }
+  const [deletingNotice, setDeletingNotice] = useState(null);
 
   useEffect(() => {
     fetchEvent();
@@ -66,11 +70,50 @@ const EventDetails = () => {
 
   const isEligible = () => {
     if (!user) return false;
-    if (user.role !== 'attendee') return false;
+    if (user.role === 'organizer' && isOrganizer) return false;
+    if (user.role === 'admin') return false;
     if (event.eventType === 'collegeOnlyEvent') {
       return user.college === event.allowedCollege;
     }
     return true;
+  };
+
+  const handleAddNotice = async (e) => {
+    e.preventDefault();
+    if (!noticeText.trim()) return;
+    setAddingNotice(true);
+    try {
+      const { data } = await addEventNotice(id, noticeText);
+      setEvent({ ...event, notices: data.notices });
+      setNoticeText('');
+    } catch (err) {
+      alert('Failed to add notice');
+    } finally {
+      setAddingNotice(false);
+    }
+  };
+
+  const handleEditNotice = async (noticeId) => {
+    if (!editingNotice?.text?.trim()) return;
+    try {
+      const { data } = await editEventNotice(id, noticeId, editingNotice.text);
+      setEvent({ ...event, notices: data.notices });
+      setEditingNotice(null);
+    } catch (err) {
+      alert('Failed to update notice');
+    }
+  };
+
+  const handleDeleteNotice = async (noticeId) => {
+    setDeletingNotice(noticeId);
+    try {
+      const { data } = await deleteEventNotice(id, noticeId);
+      setEvent({ ...event, notices: data.notices });
+    } catch (err) {
+      alert('Failed to delete notice');
+    } finally {
+      setDeletingNotice(null);
+    }
   };
 
   const handleBook = async () => {
@@ -126,6 +169,28 @@ const EventDetails = () => {
   return (
     <div className="min-h-screen py-10">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Status Banners for Organizer */}
+        {isOrganizer && event.adminStatus === 'pending' && (
+          <div className="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-4">
+            <div className="text-amber-500 mt-1"><ShieldCheck size={24} /></div>
+            <div>
+              <h3 className="text-amber-800 font-bold text-lg">Awaiting Admin Validation</h3>
+              <p className="text-amber-700 text-sm">This event is currently hidden from the public explore page until it is approved by an administrator.</p>
+            </div>
+          </div>
+        )}
+
+        {isOrganizer && event.adminStatus === 'rejected' && (
+          <div className="mb-6 bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-4">
+            <div className="text-red-500 mt-1"><Frown size={24} /></div>
+            <div>
+              <h3 className="text-red-800 font-bold text-lg">Event Rejected</h3>
+              <p className="text-red-700 text-sm font-medium mb-1">An admin has reviewed this event and rejected it with the following comment:</p>
+              <p className="text-red-900 text-sm italic bg-red-100/50 p-2 rounded-lg border border-red-100">"{event.adminComment}"</p>
+            </div>
+          </div>
+        )}
         <div className="animate-slideUp">
           
           {/* Poster */}
@@ -214,6 +279,133 @@ const EventDetails = () => {
                 </div>
               </div>
 
+              {/* Event Notices */}
+              {(event.notices?.length > 0 || isOrganizer) && (
+                <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                  
+                  {/* Notice Header */}
+                  <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-md bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                      <BellRing size={16} strokeWidth={2.5} />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-bold text-gray-900 m-0 uppercase tracking-wider">Official Notices</h2>
+                      <p className="text-gray-500 text-xs font-medium m-0">Updates from the event organizer</p>
+                    </div>
+                    {event.notices?.length > 0 && (
+                      <span className="ml-auto bg-blue-50 text-blue-600 text-xs font-bold px-3 py-1 rounded-full border border-blue-100">
+                        {event.notices.length} {event.notices.length === 1 ? 'Notice' : 'Notices'}
+                      </span>
+                    )}
+                  </div>
+                  
+                  {/* Notice Cards */}
+                  <div className="p-5 space-y-3">
+                    {event.notices?.length > 0 ? (
+                      [...event.notices].reverse().map((notice, i) => (
+                        <div key={notice._id || i} className="group relative bg-gray-50 border border-gray-200 rounded-lg p-4 animate-fadeIn hover:border-gray-300 hover:shadow-sm transition-all">
+                          
+                          {/* Left accent bar */}
+                          <div className="absolute left-0 top-3 bottom-3 w-0.5 bg-blue-600 rounded-full" />
+
+                          {/* Timestamp row */}
+                          <div className="flex items-center justify-between mb-2">
+                            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider pl-3">
+                              {new Date(notice.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · {new Date(notice.date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                            </p>
+                            
+                            {/* Organizer Controls */}
+                            {isOrganizer && editingNotice?.id !== notice._id && (
+                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button
+                                  onClick={() => setEditingNotice({ id: notice._id, text: notice.message })}
+                                  className="p-1.5 rounded-md hover:bg-gray-200 text-gray-500 transition-colors"
+                                  title="Edit notice"
+                                >
+                                  <Pencil size={13} strokeWidth={2.5} />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteNotice(notice._id)}
+                                  disabled={deletingNotice === notice._id}
+                                  className="p-1.5 rounded-md hover:bg-red-50 text-gray-400 hover:text-red-500 transition-colors disabled:opacity-40"
+                                  title="Delete notice"
+                                >
+                                  {deletingNotice === notice._id
+                                    ? <div className="w-3 h-3 border-2 border-gray-300 border-t-gray-500 rounded-full animate-spin" />
+                                    : <Trash2 size={13} strokeWidth={2.5} />
+                                  }
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Content or Edit Input */}
+                          {isOrganizer && editingNotice?.id === notice._id ? (
+                            <div className="flex gap-2 mt-1 pl-3">
+                              <input
+                                autoFocus
+                                type="text"
+                                value={editingNotice.text}
+                                onChange={(e) => setEditingNotice({ ...editingNotice, text: e.target.value })}
+                                className="flex-1 px-3 py-2 bg-white border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                              />
+                              <button
+                                onClick={() => handleEditNotice(notice._id)}
+                                className="px-3 py-2 bg-blue-600 text-white rounded-md text-sm font-semibold hover:bg-blue-700 transition-colors flex items-center gap-1"
+                              >
+                                <Check size={14} /> Save
+                              </button>
+                              <button
+                                onClick={() => setEditingNotice(null)}
+                                className="px-3 py-2 bg-white border border-gray-200 text-gray-600 rounded-md text-sm hover:bg-gray-50 transition-colors"
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+                          ) : (
+                            <p className="text-sm text-gray-700 font-medium leading-relaxed pl-3">{notice.message}</p>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-10 border-2 border-dashed border-gray-100 rounded-lg">
+                        <BellRing size={28} className="mx-auto text-gray-300 mb-2" />
+                        <p className="text-sm text-gray-500 font-medium">No notices posted yet.</p>
+                        <p className="text-xs text-gray-400 mt-1">Check back later for important updates.</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Organizer Compose area */}
+                  {isOrganizer && (
+                    <form onSubmit={handleAddNotice} className="px-5 pb-5">
+                       <div className="border-t border-gray-100 pt-5">
+                         <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                           <Plus size={12} /> Post New Notice
+                         </label>
+                         <div className="flex gap-3">
+                           <input 
+                             type="text" 
+                             value={noticeText}
+                             onChange={(e) => setNoticeText(e.target.value)}
+                             placeholder="e.g. Venue changed to Hall B, dress code is formal..."
+                             className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-md text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                             required
+                           />
+                           <button 
+                             type="submit" 
+                             disabled={addingNotice}
+                             className="px-5 py-2.5 bg-gray-900 text-white rounded-md text-sm font-semibold hover:bg-gray-800 disabled:opacity-50 transition-colors flex items-center gap-2 shrink-0"
+                           >
+                             {addingNotice ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><Send size={15} /> Post</>}
+                           </button>
+                         </div>
+                       </div>
+                    </form>
+                  )}
+                </div>
+              )}
+
               {/* Map */}
               {event.latitude && event.longitude && (
                 <div className="card p-8 bg-white shadow-sm overflow-hidden">
@@ -299,8 +491,7 @@ const EventDetails = () => {
                       booking ||
                       isExpired ||
                       event.availableSeats <= 0 ||
-                      (user && !isEligible()) ||
-                      (user && user.role !== 'attendee')
+                      (user && !isEligible())
                     }
                     className="btn-primary w-full flex items-center justify-center gap-2 !py-4 text-lg font-bold shadow-lg shadow-blue-500/20"
                   >
@@ -312,8 +503,12 @@ const EventDetails = () => {
                       'Sold Out'
                     ) : !user ? (
                       <><User size={20} /> Login to Book</>
-                    ) : user.role !== 'attendee' ? (
-                      'Attendees Only'
+                    ) : (user.role === 'admin') ? (
+                      'Admins Cannot Book'
+                    ) : (user.role === 'organizer' && isOrganizer) ? (
+                      'Cannot Book Own Event'
+                    ) : event.shortlistingType === 'manual' ? (
+                      <><Ticket size={24} className="mr-1" /> Request to Attend</>
                     ) : (
                       <><Ticket size={24} className="mr-1" /> Book Now</>
                     )}
