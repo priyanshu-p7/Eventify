@@ -8,7 +8,9 @@ const sendEmail = async ({ to, subject, html, attachments }) => {
         user: process.env.EMAIL,
         pass: process.env.EMAIL_PASSWORD,
       },
-      timeout: 10000,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 5000,
     });
 
     const mailOptions = {
