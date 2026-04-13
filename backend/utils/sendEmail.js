@@ -1,12 +1,6 @@
 const nodemailer = require('nodemailer');
 
-const sendEmail = async ({ to, subject, html, attachments, critical = false }) => {
-  if (!process.env.EMAIL || !process.env.EMAIL_PASSWORD) {
-    const msg = 'Email service not configured: EMAIL or EMAIL_PASSWORD env var missing';
-    console.error(msg);
-    if (critical) throw new Error('Email could not be sent. Please check your email address and try again.');
-    return;
-  }
+const sendEmail = async ({ to, subject, html, attachments }) => {
   try {
     const transporter = nodemailer.createTransport({
       service: 'gmail',
@@ -27,11 +21,12 @@ const sendEmail = async ({ to, subject, html, attachments, critical = false }) =
 
     const info = await transporter.sendMail(mailOptions);
     console.log('Email sent:', info.messageId);
-    return info;
   } catch (error) {
     console.error('Email error:', error.message);
-    if (critical) throw new Error('Failed to send email. Please try again.');
-    // Non-critical: log and continue (booking notifications)
+    if (!process.env.EMAIL || !process.env.EMAIL_PASSWORD) {
+      throw new Error('Email credentials not configured on the server. Please check environment variables.');
+    }
+    throw new Error('Email failed: ' + error.message);
   }
 };
 
