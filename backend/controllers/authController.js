@@ -108,7 +108,7 @@ const sendRegisterOtp = async (req, res) => {
     res.status(200).json({ message: 'OTP sent to email. Please verify.' });
   } catch (error) {
     console.error('Send OTP error:', error.message);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ message: error.message || 'Server error' });
   }
 };
 
@@ -283,7 +283,7 @@ const forgotPassword = async (req, res) => {
     res.json({ message: 'If this email is registered, a reset code has been sent.' });
   } catch (error) {
     console.error('Forgot password error:', error.message);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ message: error.message || 'Server error' });
   }
 };
 

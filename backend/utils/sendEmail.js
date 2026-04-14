@@ -3,12 +3,16 @@ const nodemailer = require('nodemailer');
 const sendEmail = async ({ to, subject, html, attachments }) => {
   try {
     const transporter = nodemailer.createTransport({
-      service: 'gmail',
+      host: 'smtp.gmail.com',
+      port: 587,
+      secure: false, // true for 465, false for other ports
       auth: {
         user: process.env.EMAIL,
         pass: process.env.EMAIL_PASSWORD,
       },
-      timeout: 10000,
+      connectionTimeout: 5000, // 5 seconds to connect
+      greetingTimeout: 5000, 
+      socketTimeout: 10000,
     });
 
     const mailOptions = {
@@ -24,7 +28,8 @@ const sendEmail = async ({ to, subject, html, attachments }) => {
     return info;
   } catch (error) {
     console.error('Email error:', error.message);
-    // Don't throw - email failure shouldn't break booking
+    // Throw error so critical flows (like OTP) can fail and inform the user
+    throw new Error(`Failed to send email: ${error.message}`);
   }
 };
 
