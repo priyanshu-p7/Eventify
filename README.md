@@ -35,7 +35,7 @@ graph LR
 ## Project Structure
 
 ```
-kalpathon_eventify/
+eventify/
 ├── backend/
 │   ├── config/
 │   │   ├── db.js              # MongoDB connection with retry logic
