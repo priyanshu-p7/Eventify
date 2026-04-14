@@ -8,9 +8,7 @@ const sendEmail = async ({ to, subject, html, attachments }) => {
         user: process.env.EMAIL,
         pass: process.env.EMAIL_PASSWORD,
       },
-      connectionTimeout: 5000,
-      greetingTimeout: 5000,
-      socketTimeout: 5000,
+      timeout: 10000,
     });
 
     const mailOptions = {
@@ -23,12 +21,10 @@ const sendEmail = async ({ to, subject, html, attachments }) => {
 
     const info = await transporter.sendMail(mailOptions);
     console.log('Email sent:', info.messageId);
+    return info;
   } catch (error) {
     console.error('Email error:', error.message);
-    if (!process.env.EMAIL || !process.env.EMAIL_PASSWORD) {
-      throw new Error('Email credentials not configured on the server. Please check environment variables.');
-    }
-    throw new Error('Email failed: ' + error.message);
+    // Don't throw - email failure shouldn't break booking
   }
 };
 

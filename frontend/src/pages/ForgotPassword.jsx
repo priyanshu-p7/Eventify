@@ -13,19 +13,14 @@ const ForgotPassword = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [message, setMessage] = useState({ type: '', text: '' });
   const [loading, setLoading] = useState(false);
-  const [demoOtp, setDemoOtp] = useState('');
 
   const handleSendCode = async (e) => {
     e.preventDefault();
     setMessage({ type: '', text: '' });
-    setDemoOtp('');
     setLoading(true);
     try {
       const { data } = await api.post('/auth/forgot-password', { email });
       setMessage({ type: 'success', text: data.message });
-      if (data.demoOtp) {
-        setDemoOtp(data.demoOtp);
-      }
       setStep(2);
     } catch (err) {
       setMessage({ type: 'error', text: err.response?.data?.message || 'Something went wrong' });
@@ -118,17 +113,6 @@ const ForgotPassword = () => {
             </form>
           ) : (
             <form onSubmit={handleResetPassword} className="flex flex-col gap-4">
-              
-              {demoOtp && (
-                 <div className="mb-4 p-4 bg-amber-50 border border-amber-200 rounded-xl text-left animate-fadeIn">
-                   <p className="text-xs font-bold text-amber-800 uppercase tracking-widest mb-1">Demo Mode Active</p>
-                   <p className="text-sm text-amber-700 mb-2">Render blocked the email. Use this code instead:</p>
-                   <div className="bg-white px-4 py-2 rounded-lg font-mono text-2xl font-black text-center text-slate-800 tracking-[0.2em] shadow-sm">
-                     {demoOtp}
-                   </div>
-                 </div>
-              )}
-
               <div>
                 <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Email</label>
                 <input

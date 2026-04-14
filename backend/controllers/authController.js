@@ -37,8 +37,6 @@ const loginValidation = [
 // @desc    Step 1: Save details & send OTP to email
 // @route   POST /api/auth/send-register-otp
 const sendRegisterOtp = async (req, res) => {
-  let otpCode;
-  
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -55,7 +53,7 @@ const sendRegisterOtp = async (req, res) => {
     }
 
     // Generate 6-digit OTP
-    otpCode = crypto.randomInt(100000, 999999).toString();
+    const otpCode = crypto.randomInt(100000, 999999).toString();
     const hashedCode = crypto.createHash('sha256').update(otpCode).digest('hex');
 
     const userData = { 
@@ -109,14 +107,8 @@ const sendRegisterOtp = async (req, res) => {
 
     res.status(200).json({ message: 'OTP sent to email. Please verify.' });
   } catch (error) {
-    console.error('Send OTP error/bypassed:', error.message);
-    // DEMO BYPASS: Since Render Free Tier blocks outbound SMTP, 
-    // we bypass the email failure and provide the OTP directly in the response
-    // so the registration flow doesn't break.
-    res.status(200).json({ 
-      message: `DEMO MODE: Email blocked by Render. Use OTP: ${otpCode}`,
-      demoOtp: otpCode
-    });
+    console.error('Send OTP error:', error.message);
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -243,8 +235,6 @@ const getMe = async (req, res) => {
 // @desc    Forgot password — send reset code via email
 // @route   POST /api/auth/forgot-password
 const forgotPassword = async (req, res) => {
-  let resetCode;
-
   try {
     const { email } = req.body;
     if (!email) {
@@ -258,7 +248,7 @@ const forgotPassword = async (req, res) => {
     }
 
     // Generate 6-digit reset code
-    resetCode = crypto.randomInt(100000, 999999).toString();
+    const resetCode = crypto.randomInt(100000, 999999).toString();
 
     // Hash the code before saving
     const hashedCode = crypto.createHash('sha256').update(resetCode).digest('hex');
@@ -292,17 +282,8 @@ const forgotPassword = async (req, res) => {
 
     res.json({ message: 'If this email is registered, a reset code has been sent.' });
   } catch (error) {
-    console.error('Forgot password error/bypassed:', error.message);
-    
-    // DEMO BYPASS: Since Render Free Tier blocks outbound SMTP
-    if (resetCode) {
-      res.status(200).json({ 
-        message: 'If this email is registered, a reset code has been sent.',
-        demoOtp: resetCode
-      });
-    } else {
-      res.status(500).json({ message: 'Server error' });
-    }
+    console.error('Forgot password error:', error.message);
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
