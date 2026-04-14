@@ -1,36 +1,34 @@
-const { Resend } = require('resend');
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+const nodemailer = require('nodemailer');
 
 const sendEmail = async ({ to, subject, html, attachments }) => {
   try {
-    if (!process.env.RESEND_API_KEY) {
-      throw new Error('RESEND_API_KEY is missing in environment variables');
-    }
-
-    // Convert attachments if present (Resend format)
-    const resendAttachments = attachments?.map(att => ({
-      filename: att.filename,
-      content: att.content, // Resend expects buffer or string
-      cid: att.cid
-    }));
-
-    const { data, error } = await resend.emails.send({
-      from: 'Eventify <onboarding@resend.dev>',
-      to: [to],
-      subject,
-      html,
-      attachments: resendAttachments
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 587,
+      secure: false, // true for 465, false for other ports
+      auth: {
+        user: process.env.EMAIL,
+        pass: process.env.EMAIL_PASSWORD,
+      },
+      connectionTimeout: 5000, // 5 seconds to connect
+      greetingTimeout: 5000, 
+      socketTimeout: 10000,
     });
 
-    if (error) {
-      throw new Error(error.message);
-    }
+    const mailOptions = {
+      from: `"Eventify" <${process.env.EMAIL}>`,
+      to,
+      subject,
+      html,
+      attachments,
+    };
 
-    console.log('Email sent via Resend:', data.id);
-    return data;
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Email sent:', info.messageId);
+    return info;
   } catch (error) {
-    console.error('Resend Email error:', error.message);
+    console.error('Email error:', error.message);
+    // Throw error so critical flows (like OTP) can fail and inform the user
     throw new Error(`Failed to send email: ${error.message}`);
   }
 };
