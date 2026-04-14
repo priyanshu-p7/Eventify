@@ -1,369 +1,227 @@
-# Eventify
+# Eventify — Full Project Walkthrough
 
-Eventify is a full-stack event discovery and ticket booking platform for local and college events. It supports two user roles:
+**Eventify** is a full-stack event discovery and ticket booking platform for local and college events. It supports two user roles: **attendee** (browse/book events, QR tickets) and **organizer** (create/manage events, analytics, QR scanning).
 
-- `attendee`: browse events, book tickets, and access QR-based entry passes
-- `organizer`: create and manage events, track bookings, view attendee analytics, and verify tickets at the venue
-
-The project is split into:
-
-- `frontend/`: React + Vite single-page app
-- `backend/`: Express + MongoDB API
-
-## Features
-
-- User registration and login with JWT authentication
-- Role-based access for attendees and organizers
-- Explore events with filters for city, category, type, date, and upcoming/past status
-- Event creation and editing with:
-  - poster upload or poster URL
-  - map-based location selection
-  - open or college-only access
-  - seat limits and live availability
-- One-ticket-per-user booking flow
-- QR code generation for tickets
-- Ticket confirmation emails
-- Organizer dashboard with booking and check-in analytics
-- QR scanner for venue check-in
-- Password reset flow using email verification code
-
-## Tech Stack
-
-### Frontend
-
-- React 19
-- React Router 7
-- Vite 8
-- Tailwind CSS 4
-- Axios
-- Leaflet + React Leaflet
-- html5-qrcode
-- Lucide React
-
-### Backend
-
-- Node.js
-- Express
-- MongoDB + Mongoose
-- JWT
-- Multer
-- ImageKit
-- Nodemailer
-- QRCode
-
-## Project Structure
-
-```text
-Eventify/
-|-- backend/
-|   |-- config/
-|   |-- controllers/
-|   |-- middleware/
-|   |-- models/
-|   |-- routes/
-|   |-- utils/
-|   |-- package.json
-|   `-- server.js
-|-- frontend/
-|   |-- public/
-|   |-- src/
-|   |   |-- components/
-|   |   |-- context/
-|   |   |-- pages/
-|   |   `-- services/
-|   |-- package.json
-|   |-- vite.config.js
-|   `-- vercel.json
-|-- README.md
-`-- .gitattributes
-```
+---
 
 ## Architecture Overview
 
-### Backend responsibilities
-
-- authentication and current-user lookup
-- event CRUD operations
-- booking and seat allocation
-- QR code verification
-- organizer analytics
-- email sending
-- image upload to ImageKit
-
-### Frontend responsibilities
-
-- authentication state and protected routes
-- attendee flows:
-  - explore events
-  - view event details
-  - book a ticket
-  - access the ticket wallet
-- organizer flows:
-  - dashboard
-  - create/edit events
-  - view attendee analytics
-  - scan tickets
-
-## User Flows
-
-### Attendee flow
-
-1. Register or log in as an `attendee`
-2. Explore events and apply filters
-3. Open an event details page
-4. Book the event if seats are available and eligibility rules are met
-5. Receive a QR ticket in the app and by email
-6. Show the QR code at the venue for entry
-
-### Organizer flow
-
-1. Register or log in as an `organizer`
-2. Create an event with seats, date, poster, and location
-3. Share the event with attendees
-4. Monitor tickets sold and attendee list
-5. Scan attendee QR codes at the venue
-6. Track checked-in users in analytics
-
-## Prerequisites
-
-Before running the project locally, make sure you have:
-
-- Node.js and npm installed
-- a MongoDB database connection string
-- an ImageKit account for poster and QR image hosting
-- a Gmail account plus App Password for sending emails
-
-## Environment Variables
-
-### Backend
-
-Copy `backend/.env.example` to `backend/.env`:
-
-```env
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-
-EMAIL=your_gmail_address
-EMAIL_PASSWORD=your_gmail_app_password
-
-IMAGEKIT_PUBLIC_KEY=your_imagekit_public_key
-IMAGEKIT_PRIVATE_KEY=your_imagekit_private_key
-IMAGEKIT_URL_ENDPOINT=https://ik.imagekit.io/your_imagekit_id
-
-FRONTEND_URL=http://localhost:5173
+```mermaid
+graph LR
+  subgraph Frontend ["Frontend (React + Vite)"]
+    A[React 19 SPA] --> B[React Router 7]
+    A --> C[Tailwind CSS 4]
+    A --> D[Axios API Client]
+    A --> E[Leaflet Maps]
+    A --> F[html5-qrcode Scanner]
+  end
+  
+  subgraph Backend ["Backend (Express + MongoDB)"]
+    G[Express Server] --> H[Mongoose ODM]
+    G --> I[JWT Auth]
+    G --> J[Multer + ImageKit]
+    G --> K[Nodemailer]
+    G --> L[QRCode Generator]
+  end
+  
+  D -->|REST API| G
+  H --> M[(MongoDB Atlas)]
+  J --> N[ImageKit CDN]
+  K --> O[Gmail SMTP]
 ```
 
-### Frontend
+---
 
-Copy `frontend/.env.example` to `frontend/.env`:
+## Project Structure
 
-```env
-VITE_API_BASE_URL=http://localhost:5000/api
+```
+kalpathon_eventify/
+├── backend/
+│   ├── config/
+│   │   ├── db.js              # MongoDB connection with retry logic
+│   │   └── imagekit.js        # ImageKit SDK initialization
+│   ├── controllers/
+│   │   ├── authController.js      # Register, login, getMe, forgot/reset password
+│   │   ├── eventController.js     # CRUD events, multer upload, ImageKit
+│   │   ├── bookingController.js   # Book ticket, get my bookings, email
+│   │   ├── qrController.js       # QR code verification at venue
+│   │   └── analyticsController.js # Per-event attendee analytics
+│   ├── middleware/
+│   │   ├── authMiddleware.js  # JWT token verification (protect)
+│   │   └── roleMiddleware.js  # Role-based authorization (authorize)
+│   ├── models/
+│   │   ├── User.js            # User schema (attendee/organizer)
+│   │   ├── Event.js           # Event schema
+│   │   └── Booking.js         # Booking schema (with QR data)
+│   ├── routes/
+│   │   ├── authRoutes.js      # /api/auth/*
+│   │   ├── eventRoutes.js     # /api/events/*
+│   │   ├── bookingRoutes.js   # /api/bookings/*
+│   │   └── qrRoutes.js        # /api/qr/*
+│   ├── utils/
+│   │   ├── generateQR.js      # QR code generation utility
+│   │   └── sendEmail.js       # Nodemailer + premium HTML email templates
+│   ├── server.js              # Express app entry point
+│   └── package.json
+│
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx            # Root with routes, AuthProvider, layout
+│   │   ├── main.jsx           # React entry point
+│   │   ├── index.css          # Global CSS (design tokens, animations, components)
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx    # Auth state (user, token, login/register/logout)
+│   │   ├── services/
+│   │   │   └── api.js         # Axios instance with JWT interceptor
+│   │   ├── components/
+│   │   │   ├── Navbar.jsx         # Premium glassmorphic navbar (desktop + mobile)
+│   │   │   ├── Footer.jsx         # Branded footer with large typography
+│   │   │   ├── EventCard.jsx      # Event card with poster, badges, progress bar
+│   │   │   ├── PrivateRoute.jsx   # Route guard (role-based)
+│   │   │   ├── QRScanner.jsx      # html5-qrcode camera scanner
+│   │   │   ├── LocationPicker.jsx # Leaflet map with click/geolocate
+│   │   │   ├── CustomDatePicker.jsx   # Custom calendar popover
+│   │   │   ├── CustomTimePicker.jsx   # Custom time selector (scroll wheels)
+│   │   │   ├── CustomSelect.jsx       # Animated dropdown select
+│   │   │   ├── PasswordInput.jsx      # Toggle show/hide password
+│   │   │   └── ScrollToTop.jsx        # Scroll restore on navigation
+│   │   └── pages/
+│   │       ├── Home.jsx               # Landing page (hero, bento features, CTA)
+│   │       ├── Login.jsx              # Login form
+│   │       ├── Register.jsx           # Registration (attendee/organizer)
+│   │       ├── ForgotPassword.jsx     # 2-step forgot/reset password
+│   │       ├── ExploreEvents.jsx      # Event grid + sidebar filters
+│   │       ├── EventDetails.jsx       # Full event page + booking sidebar
+│   │       ├── MyTickets.jsx          # Ticket wallet with QR passes
+│   │       ├── CreateEvent.jsx        # Event creation form
+│   │       ├── EditEvent.jsx          # Event editing form
+│   │       ├── OrganizerDashboard.jsx # Organizer overview + event management
+│   │       ├── ScanTicket.jsx         # QR scanner + manual verify
+│   │       └── EventAnalytics.jsx     # Per-event attendee table + KPIs
+│   ├── index.html
+│   ├── vite.config.js         # Vite + React + Tailwind plugins, API proxy
+│   ├── tailwind.config.js     # Custom colors, fonts, animations
+│   ├── vercel.json            # SPA routing for Vercel deployment
+│   └── package.json
+│
+├── README.md                  # Comprehensive documentation
+├── .gitignore
+└── .gitattributes
 ```
 
-Important:
-
-- If `VITE_API_BASE_URL` is not set, the frontend falls back to `/api`.
-- In dev mode, `frontend/vite.config.js` currently proxies `/api` to a deployed Render backend.
-- If you want the frontend to talk to your local backend, set `VITE_API_BASE_URL=http://localhost:5000/api`.
-
-## Local Setup
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/PranavMarch20/kalpathon_eventify.git
-cd Eventify
-```
-
-### 2. Install backend dependencies
-
-```bash
-cd backend
-npm install
-```
-
-### 3. Install frontend dependencies
-
-```bash
-cd ../frontend
-npm install
-```
-
-### 4. Add environment files
-
-Copy the sample files:
-
-```bash
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
-```
-
-On Windows PowerShell:
-
-```powershell
-Copy-Item backend/.env.example backend/.env
-Copy-Item frontend/.env.example frontend/.env
-```
-
-Then replace the placeholder values with your real credentials and URLs.
-
-### 5. Start the backend
-
-From `backend/`:
-
-```bash
-npm run dev
-```
-
-The API runs on:
-
-```text
-http://localhost:5000
-```
-
-### 6. Start the frontend
-
-From `frontend/`:
-
-```bash
-npm run dev
-```
-
-The app usually runs on:
-
-```text
-http://localhost:5173
-```
-
-## Available Scripts
-
-### Backend
-
-From `backend/`:
-
-```bash
-npm run dev
-npm start
-```
-
-### Frontend
-
-From `frontend/`:
-
-```bash
-npm run dev
-npm run build
-npm run preview
-npm run lint
-```
-
-## API Overview
-
-Base URL:
-
-```text
-/api
-```
-
-### Auth
-
-- `POST /auth/register`
-- `POST /auth/login`
-- `GET /auth/me`
-- `POST /auth/forgot-password`
-- `POST /auth/reset-password`
-
-### Events
-
-- `GET /events`
-- `GET /events/:id`
-- `POST /events/create`
-- `PUT /events/:id`
-- `DELETE /events/:id`
-- `GET /events/:id/analytics`
-
-### Bookings
-
-- `POST /bookings/book`
-- `GET /bookings/my`
-
-### QR
-
-- `POST /qr/verify`
-
-## Event Rules and Business Logic
-
-- Attendees can book only one ticket per event.
-- College-only events inherit the organizer's college and can only be booked by attendees from the same college.
-- Seat deduction is handled server-side during booking.
-- QR verification changes booking status from `confirmed` to `checked-in`.
-- Organizers can only edit, delete, or view analytics for their own events.
-
-## Deployment Notes
-
-### Frontend
-
-- `frontend/vercel.json` is configured for SPA routing on Vercel.
-- The frontend reads the backend base URL from `VITE_API_BASE_URL`.
-
-### Backend
-
-- The backend is suitable for deployment on Render or any Node.js hosting platform.
-- `PORT` is read from the environment.
-- Image uploads and QR images are sent to ImageKit.
-
-## Troubleshooting
-
-### MongoDB connection issues
-
-If the backend starts but database-backed features fail:
-
-- verify `MONGO_URI`
-- make sure your MongoDB Atlas IP whitelist allows your current network
-- check whether your internet connection changed
-
-The backend is written to start the HTTP server first and connect to MongoDB in the background.
-
-### Frontend is calling the deployed API instead of local backend
-
-Set:
-
-```env
-VITE_API_BASE_URL=http://localhost:5000/api
-```
-
-in `frontend/.env`, then restart the Vite dev server.
-
-### Email is not being sent
-
-- confirm `EMAIL` and `EMAIL_PASSWORD`
-- if using Gmail, use an App Password instead of your normal password
-- verify less-secure login assumptions are not being used
-
-### Image upload is failing
-
-- verify all ImageKit keys are present
-- confirm the `IMAGEKIT_URL_ENDPOINT` is correct
-
-## Known Limitations
-
-- There are currently no automated tests in the repository.
-- Frontend linting is not fully clean yet.
-- The current setup is built around free events only.
-- Some development defaults still point to deployed services unless overridden with local env configuration.
-
-## Suggested Improvements
-
-- add automated tests for backend routes and critical frontend flows
-- improve error handling and validation coverage
-- add paid ticket support
-- add organizer profile management and richer analytics charts
-- add CI checks for lint and build
-
-## Notes for Contributors
-
-- Read the root `README.md` first; the frontend README is only a pointer.
-- Keep environment-specific values out of source code and in `.env` files.
-- If you change API shapes, update both backend controllers and frontend service consumers.
+---
+
+## Backend Deep Dive
+
+### Models
+
+| Model | Key Fields | Notes |
+|-------|-----------|-------|
+| **User** | name, email, password (bcrypt), role (attendee/organizer), college, city, organizerType, organization, bio, resetPasswordToken/Expire | Pre-save hook hashes passwords; `matchPassword()` method |
+| **Event** | title, description, category, location, lat/lng, date, time, organizerId, eventType (open/collegeOnly), allowedCollege, totalSeats, availableSeats, poster, status | `availableSeats` decremented atomically on booking |
+| **Booking** | userId, eventId, ticketCount (always 1), qrCodeData, qrCodeImage, status (confirmed/checked-in) | QR image stored as ImageKit URL (fallback: base64) |
+
+### API Endpoints
+
+| Route | Method | Auth | Description |
+|-------|--------|------|-------------|
+| `/api/auth/register` | POST | — | Register with validation |
+| `/api/auth/login` | POST | — | Login, returns JWT |
+| `/api/auth/me` | GET | ✅ | Get current user profile |
+| `/api/auth/forgot-password` | POST | — | Send 6-digit reset code via email |
+| `/api/auth/reset-password` | POST | — | Verify code + set new password |
+| `/api/events` | GET | — | List events with filters (city, category, date, type, timeStatus, search) |
+| `/api/events/:id` | GET | — | Get single event |
+| `/api/events/create` | POST | ✅ Organizer | Create event (multipart/form-data for poster) |
+| `/api/events/:id` | PUT | ✅ Organizer (owner) | Update event |
+| `/api/events/:id` | DELETE | ✅ Organizer (owner) | Delete event |
+| `/api/events/:id/analytics` | GET | ✅ Organizer (owner) | Get attendee list + stats |
+| `/api/bookings/book` | POST | ✅ Attendee | Book 1 ticket (atomic seat deduction) |
+| `/api/bookings/my` | GET | ✅ | Get user's bookings |
+| `/api/qr/verify` | POST | ✅ Organizer | Verify QR → mark checked-in |
+
+### Key Backend Patterns
+
+- **Non-blocking DB**: Server starts first, MongoDB connects in background with 5 retries
+- **Atomic booking**: Uses `findOneAndUpdate` with `$gte` check to prevent overselling
+- **Image upload**: Multer (memory storage) → ImageKit CDN
+- **Email with timeout**: Booking email is raced against a 7s timeout to avoid blocking response
+- **Password reset**: SHA-256 hashed 6-digit code, 15-minute expiry
+
+---
+
+## Frontend Deep Dive
+
+### Routing
+
+| Path | Component | Access |
+|------|-----------|--------|
+| `/` | Home | Public |
+| `/login` | Login | Public |
+| `/register` | Register | Public |
+| `/explore` | ExploreEvents | Public |
+| `/events/:id` | EventDetails | Public |
+| `/forgot-password` | ForgotPassword | Public |
+| `/my-tickets` | MyTickets | Attendee only |
+| `/dashboard` | OrganizerDashboard | Organizer only |
+| `/create-event` | CreateEvent | Organizer only |
+| `/edit-event/:id` | EditEvent | Organizer only |
+| `/analytics/:id` | EventAnalytics | Organizer only |
+| `/scan` | ScanTicket | Organizer only |
+
+### Design System
+
+- **Font**: Inter (body), Space Grotesk (display)
+- **Colors**: Blue primary (`#0052cc`), accent cyan (`#00d9ff`), accent purple (`#7c3aed`)
+- **Light theme** with glassmorphic navbar, soft shadows, rounded cards (`24px`)
+- **Animations**: fadeIn, slideUp, slideDown, pulse-glow, float (CSS + Tailwind config)
+- **Custom components**: DatePicker, TimePicker, Select (no external UI libraries)
+
+### Key Frontend Patterns
+
+- **AuthContext**: Global auth state with JWT decode, auto-refresh on mount, token expiry check
+- **API interceptor**: Auto-attaches `Bearer` token to all requests
+- **PrivateRoute**: Role-based route guard with loading spinner
+- **Ticket download**: Uses `dom-to-image` to capture the ticket DOM element as PNG
+- **Explore filters**: Sidebar with search, city, category, type, date; tabs for upcoming/past
+- **EventCard**: Floating date pill, poster overlay, capacity progress bar, organizer avatar
+
+---
+
+## External Services
+
+| Service | Purpose | Config |
+|---------|---------|--------|
+| **MongoDB Atlas** | Database | `MONGO_URI` |
+| **ImageKit** | Poster + QR image CDN hosting | `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT` |
+| **Gmail SMTP** | Ticket confirmation + password reset emails | `EMAIL`, `EMAIL_PASSWORD` (App Password) |
+| **Vercel** | Frontend deployment | `vercel.json` for SPA rewrites |
+| **Render** | Backend deployment | Vite proxy configured to `kalpathon-eventify.onrender.com` |
+
+---
+
+## Business Rules
+
+1. One ticket per user per event (enforced server-side)
+2. College-only events inherit organizer's college → only matching attendees can book
+3. Seat deduction is atomic (FCFS via `$inc` + `$gte` guard)
+4. QR verification transitions booking `confirmed` → `checked-in` (one-time use)
+5. Only event owners can edit, delete, or view analytics
+6. All events are **free** (no payment integration)
+7. Event dates must be in the future (validated on create/update)
+8. Expired events show visual indicators and block booking
+
+---
+
+## File Sizes Summary
+
+| Layer | Files | Total Size |
+|-------|-------|------------|
+| Backend controllers | 5 | ~24 KB |
+| Backend models | 3 | ~3.8 KB |
+| Backend routes + middleware | 6 | ~3.3 KB |
+| Backend utils | 2 | ~7 KB |
+| Frontend pages | 12 (+1 backup) | ~136 KB |
+| Frontend components | 11 | ~58 KB |
+| Frontend services/context | 2 | ~3.2 KB |
+| **Total source code** | **~42 files** | **~240 KB** |
