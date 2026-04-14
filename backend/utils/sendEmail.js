@@ -2,17 +2,22 @@ const nodemailer = require('nodemailer');
 
 const sendEmail = async ({ to, subject, html, attachments }) => {
   try {
+    // Basic verification of env vars (without logging secrets)
+    if (!process.env.EMAIL || !process.env.EMAIL_PASSWORD) {
+      throw new Error('Email configuration missing in environment variables');
+    }
+
     const transporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',
-      port: 587,
-      secure: false, // true for 465, false for other ports
+      port: 465,
+      secure: true, // true for 465, false for other ports
       auth: {
         user: process.env.EMAIL,
         pass: process.env.EMAIL_PASSWORD,
       },
-      connectionTimeout: 5000, // 5 seconds to connect
-      greetingTimeout: 5000, 
-      socketTimeout: 10000,
+      connectionTimeout: 10000, 
+      greetingTimeout: 10000, 
+      socketTimeout: 20000,
     });
 
     const mailOptions = {
