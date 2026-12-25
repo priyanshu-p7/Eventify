@@ -2,11 +2,9 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyEvents, deleteEvent, getEventAnalytics } from '../services/api';
 import HorizontalEventCard from '../components/HorizontalEventCard';
-import { useAuth } from '../context/AuthContext';
 import { PlusCircle, Eye, Settings, ClipboardList, Pencil, Trash2, LayoutDashboard, Calendar, Ticket, CheckSquare, Users } from 'lucide-react';
 
 const OrganizerDashboard = () => {
-  const { user } = useAuth();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [analytics, setAnalytics] = useState({
@@ -77,13 +75,6 @@ const OrganizerDashboard = () => {
     }
   };
 
-  const isEventExpired = (dateStr) => {
-    const eventDate = new Date(dateStr);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // Normalize today to midnight
-    return eventDate < today;
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -150,8 +141,6 @@ const OrganizerDashboard = () => {
           ) : (
             <div className="flex flex-col gap-8 max-w-7xl mx-auto pb-10 w-full px-4 sm:px-6 lg:px-8">
               {events.map((event) => {
-                const expired = isEventExpired(event.date);
-                
                 return (
                   <div key={event._id} className="relative group">
 

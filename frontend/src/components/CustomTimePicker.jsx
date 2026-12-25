@@ -13,9 +13,11 @@ const CustomTimePicker = ({ name, value, onChange, placeholder = "--:--" }) => {
 
   useEffect(() => {
     if (value) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedHour(value.split(':')[0]);
       setSelectedMinute(value.split(':')[1]);
     }
+    // Keep the picker wheels synchronized when a saved event loads for editing.
   }, [value]);
 
   // Click outside listener

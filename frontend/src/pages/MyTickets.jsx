@@ -76,7 +76,7 @@ const MyTickets = () => {
         return `${finalUrl}${separator}not-from-cache-please`;
       }
       return finalUrl;
-    } catch (e) {
+    } catch {
       console.error('Invalid URL encountered:', url);
       return null;
     }

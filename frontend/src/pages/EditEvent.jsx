@@ -66,7 +66,7 @@ const EditEvent = () => {
         posterFile: null,
         posterPreview: data.posterUrl || ''
       });
-    } catch (err) {
+    } catch {
       setError('Failed to fetch event details.');
     } finally {
       setLoading(false);

@@ -2,14 +2,6 @@ import { Link } from 'react-router-dom';
 import { MapPin, Calendar, Clock, Ticket, Image as ImageIcon, GraduationCap, Globe, Clock4 } from 'lucide-react';
 
 const EventCard = ({ event }) => {
-  const formatDate = (dateStr) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  };
-
   const isCollegeOnly = event.eventType === 'collegeOnlyEvent';
   const isExpired = new Date(event.date) < new Date(new Date().setHours(0,0,0,0));
 

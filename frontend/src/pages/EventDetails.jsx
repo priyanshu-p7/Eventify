@@ -86,7 +86,7 @@ const EventDetails = () => {
       const { data } = await addEventNotice(id, noticeText);
       setEvent({ ...event, notices: data.notices });
       setNoticeText('');
-    } catch (err) {
+    } catch {
       alert('Failed to add notice');
     } finally {
       setAddingNotice(false);
@@ -99,7 +99,7 @@ const EventDetails = () => {
       const { data } = await editEventNotice(id, noticeId, editingNotice.text);
       setEvent({ ...event, notices: data.notices });
       setEditingNotice(null);
-    } catch (err) {
+    } catch {
       alert('Failed to update notice');
     }
   };
@@ -109,7 +109,7 @@ const EventDetails = () => {
     try {
       const { data } = await deleteEventNotice(id, noticeId);
       setEvent({ ...event, notices: data.notices });
-    } catch (err) {
+    } catch {
       alert('Failed to delete notice');
     } finally {
       setDeletingNotice(null);

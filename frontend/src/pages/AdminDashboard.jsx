@@ -41,7 +41,7 @@ const AdminDashboard = () => {
     try {
       await approveEvent(id);
       setEvents(events.filter(ev => ev._id !== id));
-    } catch (error) {
+    } catch {
       alert('Failed to approve the event.');
     } finally {
       setApproving(null);
@@ -71,7 +71,7 @@ const AdminDashboard = () => {
       await rejectEvent(rejectModal.eventId, rejectModal.comment);
       setEvents(events.filter(e => e._id !== rejectModal.eventId));
       closeRejectModal();
-    } catch (error) {
+    } catch {
       alert('Failed to reject the event.');
     } finally {
       setRejecting(false);

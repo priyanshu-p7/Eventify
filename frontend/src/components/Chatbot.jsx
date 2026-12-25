@@ -136,7 +136,7 @@ const Chatbot = () => {
     try {
       const response = await askChatbot(userMessage);
       setMessages(prev => [...prev, { sender: 'bot', text: response.data.reply }]);
-    } catch (error) {
+    } catch {
       setMessages(prev => [...prev, { sender: 'bot', text: 'Sorry, I am having trouble connecting right now. Please try again.' }]);
     } finally {
       setIsLoading(false);

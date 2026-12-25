@@ -19,7 +19,7 @@ const chatWithBot = async (req, res) => {
     }
 
     // Initialize Gemini API
-    const ai = new GoogleGenAI({});
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
     // Fetch contextual data from our platform
     const filter = { isApproved: true };

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect } from 'react';
 import { jwtDecode } from 'jwt-decode';
 import { loginUser, sendRegisterOtp, verifyRegisterOtp, getMe } from '../services/api';
@@ -10,6 +11,12 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('eventify_token'));
   const [loading, setLoading] = useState(true);
+
+  function logout() {
+    localStorage.removeItem('eventify_token');
+    setToken(null);
+    setUser(null);
+  }
 
   useEffect(() => {
     const initAuth = async () => {
@@ -31,7 +38,7 @@ export const AuthProvider = ({ children }) => {
       setLoading(false);
     };
     initAuth();
-  }, []);
+  }, [token]);
 
   const login = async (credentials) => {
     const { data } = await loginUser(credentials);
@@ -52,12 +59,6 @@ export const AuthProvider = ({ children }) => {
     setToken(data.token);
     setUser(data.user);
     return data;
-  };
-
-  const logout = () => {
-    localStorage.removeItem('eventify_token');
-    setToken(null);
-    setUser(null);
   };
 
   return (

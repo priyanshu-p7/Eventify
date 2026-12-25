@@ -19,7 +19,7 @@ const sendOtpValidation = [
     .isLength({ min: 6 })
     .withMessage('Password must be at least 6 characters'),
   body('role')
-    .isIn(['attendee', 'organizer', 'admin'])
+    .isIn(['attendee', 'organizer'])
     .withMessage('Role must be valid'),
   body('college').trim().notEmpty().withMessage('College is required'),
 ];
@@ -76,7 +76,8 @@ const sendRegisterOtp = async (req, res) => {
 
     if (user && !user.isEmailVerified) {
       // Update existing unverified user
-      user = await User.findByIdAndUpdate(user._id, userData, { new: true });
+      Object.assign(user, userData);
+      await user.save();
     } else {
       // Create new unverified user
       user = await User.create(userData);

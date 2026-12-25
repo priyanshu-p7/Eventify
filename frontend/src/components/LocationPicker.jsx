@@ -46,8 +46,10 @@ const LocationPicker = ({ latitude, longitude, onLocationSelect, readOnly = fals
 
   useEffect(() => {
     if (latitude && longitude) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPosition([latitude, longitude]);
     }
+    // Coordinates are populated asynchronously when an event is loaded.
   }, [latitude, longitude]);
 
   const handleClick = (lat, lng) => {

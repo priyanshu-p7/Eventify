@@ -196,7 +196,7 @@ eventify/
 | **ImageKit** | Poster + QR image CDN hosting | `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT` |
 | **Gmail SMTP** | Ticket confirmation + password reset emails | `EMAIL`, `EMAIL_PASSWORD` (App Password) |
 | **Vercel** | Frontend deployment | `vercel.json` for SPA rewrites |
-| **Render** | Backend deployment | Vite proxy configured to `kalpathon-eventify.onrender.com` |
+| **Render** | Backend deployment | Set `VITE_API_BASE_URL` in Vercel to the deployed API URL, ending in `/api` |
 
 ---
 

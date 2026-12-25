@@ -9,10 +9,10 @@ const normalizeImageUrl = (url) => {
   if (!url) return null;
   const trimmedUrl = url.trim();
   if (trimmedUrl.startsWith('http')) return trimmedUrl;
-  if (trimmedUrl.startsWith('//')) return `https:\${trimmedUrl}`;
+  if (trimmedUrl.startsWith('//')) return `https:${trimmedUrl}`;
   const baseUrl = process.env.IMAGEKIT_URL_ENDPOINT || process.env.FRONTEND_URL || '';
   const separator = (baseUrl.endsWith('/') || trimmedUrl.startsWith('/')) ? '' : '/';
-  return `\${baseUrl}\${separator}\${trimmedUrl}`;
+  return `${baseUrl}${separator}${trimmedUrl}`;
 };
 
 // Generates QR, updates Event seats, and sends Email (Used for FCFS and Manual Approval)
@@ -42,7 +42,7 @@ const processConfirmedBooking = async (booking, user, event, res) => {
   try {
     const qrUploadResponse = await imagekit.upload({
       file: qrBase64.split('base64,')[1],
-      fileName: `qr-\${Date.now()}-\${user._id}.png`,
+      fileName: `qr-${Date.now()}-${user._id}.png`,
       folder: '/eventify_qrcodes',
     });
     qrCodeUrl = qrUploadResponse.url;
@@ -58,9 +58,9 @@ const processConfirmedBooking = async (booking, user, event, res) => {
 
   let mapLink = '';
   if (event.latitude && event.longitude) {
-    mapLink = `https://www.google.com/maps/search/?api=1&query=\${event.latitude},\${event.longitude}`;
+    mapLink = `https://www.google.com/maps/search/?api=1&query=${event.latitude},${event.longitude}`;
   } else if (event.location) {
-    mapLink = `https://www.google.com/maps/search/?api=1&query=\${encodeURIComponent(event.location)}`;
+    mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
   }
 
   const emailHtml = buildTicketEmail({
@@ -90,7 +90,12 @@ const processConfirmedBooking = async (booking, user, event, res) => {
   });
 
   const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 7000));
-  await Promise.race([emailPromise, timeoutPromise]);
+  await Promise.race([
+    emailPromise.catch((error) => {
+      console.error('Ticket confirmation email failed:', error.message);
+    }),
+    timeoutPromise,
+  ]);
 
   if (res) {
     res.status(201).json({
@@ -113,6 +118,9 @@ const bookTicket = async (req, res) => {
 
     const event = await Event.findById(eventId);
     if (!event) return res.status(404).json({ message: 'Event not found' });
+    if (event.adminStatus !== 'approved') {
+      return res.status(400).json({ message: 'This event is not open for bookings yet.' });
+    }
     
     // Organizers CANNOT book their OWN event
     if (event.organizerId.toString() === req.user.id) {
@@ -122,7 +130,7 @@ const bookTicket = async (req, res) => {
     const user = await User.findById(req.user.id);
 
     if (event.eventType === 'collegeOnlyEvent' && user.college !== event.allowedCollege) {
-      return res.status(403).json({ message: `Restricted to students of \${event.allowedCollege}` });
+      return res.status(403).json({ message: `Restricted to students of ${event.allowedCollege}` });
     }
 
     const existingBooking = await Booking.findOne({ userId: req.user.id, eventId });
@@ -145,11 +153,13 @@ const bookTicket = async (req, res) => {
       const emailHtml = `
         <div style="font-family: sans-serif; padding: 20px;">
           <h2>Registration Request Received</h2>
-          <p>Hi \${user.name}, you have requested to attend <strong>\${event.title}</strong>.</p>
+          <p>Hi ${user.name}, you have requested to attend <strong>${event.title}</strong>.</p>
           <p>This event uses manual shortlisting. The organizer will review your request and you will receive a confirmation email once accepted.</p>
         </div>
       `;
-      await sendEmail({ to: user.email, subject: `Pending Request: \${event.title}`, html: emailHtml });
+      await sendEmail({ to: user.email, subject: `Pending Request: ${event.title}`, html: emailHtml }).catch((error) => {
+        console.error('Pending booking email failed:', error.message);
+      });
 
       return res.status(201).json({ message: 'Request sent to organizer for approval.', booking });
     }
@@ -207,10 +217,12 @@ const updateBookingStatus = async (req, res) => {
       const emailHtml = `
         <div style="font-family: sans-serif; padding: 20px;">
           <h2>Status Update</h2>
-          <p>Hi \${user.name}, unfortunately your request to attend <strong>\${event.title}</strong> could not be accommodated at this time.</p>
+          <p>Hi ${user.name}, unfortunately your request to attend <strong>${event.title}</strong> could not be accommodated at this time.</p>
         </div>
       `;
-      await sendEmail({ to: user.email, subject: `Update on \${event.title}`, html: emailHtml });
+      await sendEmail({ to: user.email, subject: `Update on ${event.title}`, html: emailHtml }).catch((error) => {
+        console.error('Booking status email failed:', error.message);
+      });
       return res.json({ message: 'Booking rejected' });
     }
 

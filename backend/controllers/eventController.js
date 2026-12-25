@@ -57,7 +57,7 @@ const createEvent = async (req, res) => {
 
     let finalPoster = (posterUrl && typeof posterUrl === 'string') ? posterUrl.trim() : null;
     if (req.file) {
-      const uniqueName = `\${Date.now()}-\${Math.round(Math.random() * 1e9)}\${path.extname(req.file.originalname)}`;
+      const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(req.file.originalname)}`;
       const response = await imagekit.upload({
         file: req.file.buffer,
         fileName: uniqueName,
@@ -190,7 +190,7 @@ const updateEvent = async (req, res) => {
       }
     }
     if (req.file) {
-      const uniqueName = `\${Date.now()}-\${Math.round(Math.random() * 1e9)}\${path.extname(req.file.originalname)}`;
+      const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(req.file.originalname)}`;
       const response = await imagekit.upload({ file: req.file.buffer, fileName: uniqueName, folder: '/eventify_posters' });
       updateData.poster = response.url;
     } else if (req.body.posterUrl) {

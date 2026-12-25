@@ -38,8 +38,10 @@ const ExploreEvents = () => {
     }
   };
 
+  // Search and city are submitted explicitly; these three filters apply immediately.
   useEffect(() => {
     fetchEvents(filters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.timeStatus, filters.category, filters.eventType]);
 
   const handleFilter = (e) => {

@@ -6,12 +6,6 @@ const QRScanner = ({ onScan, onError }) => {
   const [isScanning, setIsScanning] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
 
-  useEffect(() => {
-    return () => {
-      stopScanner();
-    };
-  }, []);
-
   const startScanner = async () => {
     if (html5QrCodeRef.current) return;
     setPermissionDenied(false);
@@ -31,7 +25,7 @@ const QRScanner = ({ onScan, onError }) => {
           onScan(decodedText);
           stopScanner();
         },
-        (errorMessage) => {
+        () => {
           // Ignore continuous scan errors
         }
       );
@@ -51,13 +45,19 @@ const QRScanner = ({ onScan, onError }) => {
       try {
         await html5QrCodeRef.current.stop();
         html5QrCodeRef.current.clear();
-      } catch (err) {
+      } catch {
         // Ignore cleanup errors
       }
       html5QrCodeRef.current = null;
     }
     setIsScanning(false);
   };
+
+  useEffect(() => () => {
+    if (html5QrCodeRef.current?.isScanning) {
+      html5QrCodeRef.current.stop().catch(() => {});
+    }
+  }, []);
 
   return (
     <div className="flex flex-col items-center gap-4">

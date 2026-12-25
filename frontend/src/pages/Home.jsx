@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { 
   Sparkles, 
   Rocket, 
@@ -18,7 +17,6 @@ import {
 } from 'lucide-react';
 
 const Home = () => {
-  const { user } = useAuth();
   
   return (
     <div className="flex flex-col flex-grow">
@@ -127,7 +125,7 @@ const Home = () => {
                <div className="w-full flex justify-center mb-4">
                  <div className="w-24 h-24 bg-white border border-slate-200 p-1 flex flex-wrap shadow-sm">
                    {[...Array(16)].map((_, i) => (
-                     <div key={i} className={`w-1/4 h-1/4 ${Math.random() > 0.4 ? 'bg-slate-900' : 'bg-transparent'}`}></div>
+                     <div key={i} className={`w-1/4 h-1/4 ${[0, 3, 5, 6, 9, 10, 12, 15].includes(i) ? 'bg-slate-900' : 'bg-transparent'}`}></div>
                    ))}
                  </div>
                </div>

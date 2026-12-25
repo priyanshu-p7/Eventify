@@ -11,9 +11,11 @@ const CustomDatePicker = ({ name, value, onChange, min, placeholder = "Select Da
     if (value) {
       const d = new Date(value);
       if (!isNaN(d.getTime())) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setCurrentMonth(new Date(d.getFullYear(), d.getMonth(), 1));
       }
     }
+    // The visible month follows the selected value when an edit form loads.
   }, [value]);
 
   // Click outside listener
